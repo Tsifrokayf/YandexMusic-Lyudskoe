@@ -13,7 +13,7 @@
 
 ---
 
-## 📲 Установка через ЛЮДСКОЕ Manager (как в Revenge Manager)
+## 📲 Установка через ЛЮДСКОЕ Manager
 
 1. Установите официальную **Яндекс Музыку `2026.11.4`** (из Google Play / RuStore / проверенного `.apks`).
 2. Скачайте и установите **`LyudskoeManager.apk`** из раздела **[Releases](https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/latest)**.
