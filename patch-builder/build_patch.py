@@ -59,6 +59,23 @@ OWN_ASSET_ENTRIES = [
     "assets/uncensored_removed.txt",
 ]
 
+# Custom ЛЮДСКОЕ launcher icon overrides (base_apk_entry -> mod_apk_entry, store_uncompressed)
+LAUNCHER_ICON_OVERRIDES = [
+    ("res/drawable/ic_launcher_foreground.png", "res/drawable-xxxhdpi/ic_launcher_foreground.png", True),
+    ("res/mipmap-anydpi-v26/ic_launcher.xml", "res/mipmap-anydpi-v26/ic_launcher.xml", False),
+    ("res/mipmap-anydpi-v26/ic_launcher_round.xml", "res/mipmap-anydpi-v26/ic_launcher_round.xml", False),
+    ("res/mipmap-mdpi-v4/ic_launcher.webp", "res/mipmap-mdpi/ic_launcher.webp", True),
+    ("res/mipmap-mdpi-v4/ic_launcher_round.webp", "res/mipmap-mdpi/ic_launcher_round.webp", True),
+    ("res/mipmap-hdpi-v4/ic_launcher.webp", "res/mipmap-hdpi/ic_launcher.webp", True),
+    ("res/mipmap-hdpi-v4/ic_launcher_round.webp", "res/mipmap-hdpi/ic_launcher_round.webp", True),
+    ("res/mipmap-xhdpi-v4/ic_launcher.webp", "res/mipmap-xhdpi/ic_launcher.webp", True),
+    ("res/mipmap-xhdpi-v4/ic_launcher_round.webp", "res/mipmap-xhdpi/ic_launcher_round.webp", True),
+    ("res/mipmap-xxhdpi-v4/ic_launcher.webp", "res/mipmap-xxhdpi/ic_launcher.webp", True),
+    ("res/mipmap-xxhdpi-v4/ic_launcher_round.webp", "res/mipmap-xxhdpi/ic_launcher_round.webp", True),
+    ("res/mipmap-xxxhdpi-v4/ic_launcher.webp", "res/mipmap-xxxhdpi/ic_launcher.webp", True),
+    ("res/mipmap-xxxhdpi-v4/ic_launcher_round.webp", "res/mipmap-xxxhdpi/ic_launcher_round.webp", True),
+]
+
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -270,11 +287,17 @@ def patch_resources_arsc(orig_arsc: bytes) -> bytes:
     gpool = parse_string_pool(orig_arsc[gsp_off : gsp_off + gsp_sz])
 
     replaced_passport = 0
+    replaced_launcher_fg = 0
     for idx, item in enumerate(gpool["strings"]):
-        if pool_decode(gpool, item) == "com.yandex.passport":
+        decoded = pool_decode(gpool, item)
+        if decoded == "com.yandex.passport":
             gpool["strings"][idx] = pool_encode(gpool, "com.yandex.passport.wl.lyudskoe")
             replaced_passport += 1
+        elif decoded == "res/drawable/ic_launcher_foreground.xml":
+            gpool["strings"][idx] = pool_encode(gpool, "res/drawable/ic_launcher_foreground.png")
+            replaced_launcher_fg += 1
     assert replaced_passport == 1, f"Expected 1 com.yandex.passport string, got {replaced_passport}"
+    assert replaced_launcher_fg == 1, f"Expected 1 ic_launcher_foreground.xml string, got {replaced_launcher_fg}"
 
     star_path = "res/drawable/ic_uncensored_star_16.png"
     star_path_idx = len(gpool["strings"])
@@ -467,6 +490,8 @@ def main():
         added_files: dict[str, tuple[bytes, bool]] = {
             "res/drawable/ic_uncensored_star_16.png": (star_png_path.read_bytes(), True),
         }
+        for target_entry, mod_entry, store in LAUNCHER_ICON_OVERRIDES:
+            added_files[target_entry] = (zm.read(mod_entry), store)
         for asset in OWN_ASSET_ENTRIES:
             # Keep .jpg stored uncompressed for fast Android AssetManager streaming if desired, or deflate;
             # standard assets work both ways, store .jpg uncompressed and .tsv/.txt deflated.

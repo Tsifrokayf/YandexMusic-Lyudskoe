@@ -66,13 +66,16 @@ class InstallResultReceiver : BroadcastReceiver() {
 
 class SessionInstaller(private val context: Context) {
 
-    suspend fun installApks(apks: List<File>) = withContext(Dispatchers.IO) {
+    suspend fun installApks(
+        apks: List<File>,
+        packageName: String = PackageDetector.TARGET_PACKAGE
+    ) = withContext(Dispatchers.IO) {
         require(apks.isNotEmpty()) { "Нет APK-файлов для установки" }
 
         val installer = context.packageManager.packageInstaller
         val totalSize = apks.sumOf { it.length() }
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(PackageDetector.TARGET_PACKAGE)
+            setAppPackageName(packageName)
             setSize(totalSize)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)

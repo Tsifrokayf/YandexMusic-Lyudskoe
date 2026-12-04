@@ -26,7 +26,14 @@ data class RemoteReleaseInfo(
     val assetName: String,
     val downloadUrl: String,
     val assetSizeBytes: Long,
-    val changelog: String
+    val assetUpdatedAt: String,
+    val patchRevision: String,
+    val changelog: String,
+    val managerApkName: String? = null,
+    val managerApkUrl: String? = null,
+    val managerApkSizeBytes: Long = 0L,
+    val remoteManagerVersionCode: Int = 0,
+    val remoteManagerVersionName: String? = null
 )
 
 data class DeltaEntry(

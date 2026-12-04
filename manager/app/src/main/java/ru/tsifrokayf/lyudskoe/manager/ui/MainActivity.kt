@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import ru.tsifrokayf.lyudskoe.manager.BuildConfig
 import ru.tsifrokayf.lyudskoe.manager.apk.InstallEvent
 import ru.tsifrokayf.lyudskoe.manager.apk.InstallEventBus
 import ru.tsifrokayf.lyudskoe.manager.apk.PackageDetector
@@ -31,6 +32,10 @@ data class ManagerUiState(
     val release: RemoteReleaseInfo? = null,
     val releaseLoading: Boolean = true,
     val releaseError: String? = null,
+    val installedPatchRevision: String? = null,
+    val hasCachedOfficialBackup: Boolean = false,
+    val isUpdatingManager: Boolean = false,
+    val managerUpdateProgress: String? = null,
     val localLyudFile: File? = null,
     val isPatching: Boolean = false,
     val steps: List<PatchStep> = emptyList(),
@@ -38,7 +43,17 @@ data class ManagerUiState(
     val successMessage: String? = null,
     val pendingInstallSet: PreparedInstallSet? = null,
     val showUninstallDialog: Boolean = false
-)
+) {
+    val hasManagerUpdate: Boolean
+        get() = release != null &&
+            release.managerApkUrl != null &&
+            release.remoteManagerVersionCode > BuildConfig.VERSION_CODE
+
+    val hasPatchUpdate: Boolean
+        get() = release != null &&
+            installed.status == InstalledStatus.PATCHED_BY_MANAGER &&
+            (installedPatchRevision == null || installedPatchRevision != release.patchRevision)
+}
 
 class MainActivity : ComponentActivity() {
 
@@ -49,6 +64,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var installer: SessionInstaller
 
     private val uiState = mutableStateOf(ManagerUiState())
+    private var pendingPatchRevisionToSave: String? = null
+    private var activeInstallIsSelfUpdate: Boolean = false
 
     private val pickApkLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -65,7 +82,6 @@ class MainActivity : ComponentActivity() {
                     contentResolver.openInputStream(uri)?.use { inp ->
                         FileOutputStream(dst).use { out -> inp.copyTo(out) }
                     } ?: error("Не удалось открыть выбранный .lyud файл")
-                    // Validate manifest right away
                     val m = repository.readManifest(dst)
                     uiState.value = uiState.value.copy(
                         localLyudFile = dst,
@@ -108,14 +124,21 @@ class MainActivity : ComponentActivity() {
         installer = SessionInstaller(this)
 
         observeInstallEvents()
-        refreshAll()
+        refreshAll(userInitiated = false)
 
         setContent {
             ManagerScreen(
                 state = uiState.value,
-                onRefresh = { refreshAll() },
+                onCheckUpdates = { refreshAll(userInitiated = true) },
+                onUpdateManager = { startManagerSelfUpdate() },
                 onPatchInstalled = {
-                    startPatchFlow(LyudskoePatcher.SourceInput.InstalledApp(uiState.value.installed))
+                    val s = uiState.value
+                    val src = if (s.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE) {
+                        LyudskoePatcher.SourceInput.InstalledApp(s.installed)
+                    } else {
+                        LyudskoePatcher.SourceInput.CachedOfficialBackup
+                    }
+                    startPatchFlow(src)
                 },
                 onPickApkFile = {
                     pickApkLauncher.launch(arrayOf("*/*"))
@@ -160,12 +183,40 @@ class MainActivity : ComponentActivity() {
     private fun observeInstallEvents() {
         lifecycleScope.launch {
             InstallEventBus.events.collect { ev ->
+                if (activeInstallIsSelfUpdate) {
+                    when (ev) {
+                        is InstallEvent.PendingUserAction -> {
+                            uiState.value = uiState.value.copy(managerUpdateProgress = "Подтвердите обновление менеджера...")
+                            runCatching { startActivity(ev.confirmIntent) }
+                        }
+                        is InstallEvent.Success -> {
+                            activeInstallIsSelfUpdate = false
+                            uiState.value = uiState.value.copy(
+                                isUpdatingManager = false,
+                                managerUpdateProgress = null,
+                                successMessage = "ЛЮДСКОЕ Manager обновлён!"
+                            )
+                        }
+                        is InstallEvent.Failure -> {
+                            activeInstallIsSelfUpdate = false
+                            uiState.value = uiState.value.copy(
+                                isUpdatingManager = false,
+                                managerUpdateProgress = null,
+                                errorMessage = "Не удалось обновить менеджер: ${ev.message}"
+                            )
+                        }
+                    }
+                    return@collect
+                }
+
                 when (ev) {
                     is InstallEvent.PendingUserAction -> {
                         updateStep("install", running = true, done = false, error = false, detail = "Подтвердите установку в системном окне...")
                         runCatching { startActivity(ev.confirmIntent) }
                     }
                     is InstallEvent.Success -> {
+                        pendingPatchRevisionToSave?.let { repository.saveInstalledPatchRevision(it) }
+                        pendingPatchRevisionToSave = null
                         updateStep("install", running = false, done = true, error = false, detail = "ЛЮДСКОЕ успешно установлено!")
                         refreshInstalledStatus()
                         uiState.value = uiState.value.copy(
@@ -187,10 +238,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun refreshAll() {
+    private fun refreshAll(userInitiated: Boolean) {
         lifecycleScope.launch {
             refreshInstalledStatus()
-            uiState.value = uiState.value.copy(releaseLoading = true, releaseError = null)
+            uiState.value = uiState.value.copy(
+                releaseLoading = true,
+                releaseError = null,
+                errorMessage = if (userInitiated) null else uiState.value.errorMessage,
+                successMessage = if (userInitiated) null else uiState.value.successMessage
+            )
             runCatching { repository.fetchLatestRelease() }
                 .onSuccess { rel ->
                     uiState.value = uiState.value.copy(
@@ -198,6 +254,15 @@ class MainActivity : ComponentActivity() {
                         releaseLoading = false,
                         releaseError = null
                     )
+                    if (userInitiated) {
+                        val s = uiState.value
+                        val msg = when {
+                            s.hasManagerUpdate -> "Найдено обновление менеджера v${rel.remoteManagerVersionName ?: rel.remoteManagerVersionCode}!"
+                            s.hasPatchUpdate -> "Доступно обновление патча ЛЮДСКОЕ (${rel.patchRevision})!"
+                            else -> "Проверено на GitHub: установлены актуальные версии."
+                        }
+                        uiState.value = uiState.value.copy(successMessage = msg)
+                    }
                 }
                 .onFailure { t ->
                     uiState.value = uiState.value.copy(
@@ -210,7 +275,47 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun refreshInstalledStatus() {
         val info = detector.inspectInstalled()
-        uiState.value = uiState.value.copy(installed = info)
+        uiState.value = uiState.value.copy(
+            installed = info,
+            installedPatchRevision = repository.getInstalledPatchRevision(),
+            hasCachedOfficialBackup = patcher.hasCachedOfficialBackup()
+        )
+    }
+
+    private fun startManagerSelfUpdate() {
+        val rel = uiState.value.release ?: return
+        if (uiState.value.isUpdatingManager || uiState.value.isPatching) return
+
+        lifecycleScope.launch {
+            uiState.value = uiState.value.copy(
+                isUpdatingManager = true,
+                managerUpdateProgress = "Загрузка LyudskoeManager.apk с GitHub...",
+                errorMessage = null,
+                successMessage = null
+            )
+            try {
+                val apkFile = repository.downloadManagerApk(rel) { doneBytes, totalBytes ->
+                    val pct = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt() else 0
+                    val mbDone = String.format("%.1f", doneBytes / (1024.0 * 1024.0))
+                    val mbTotal = if (totalBytes > 0) String.format("%.1f", totalBytes / (1024.0 * 1024.0)) else "?"
+                    runOnUiThread {
+                        uiState.value = uiState.value.copy(
+                            managerUpdateProgress = "Загрузка менеджера: $mbDone / $mbTotal МБ ($pct%)"
+                        )
+                    }
+                }
+                activeInstallIsSelfUpdate = true
+                uiState.value = uiState.value.copy(managerUpdateProgress = "Запуск установки обновления...")
+                installer.installApks(listOf(apkFile), BuildConfig.APPLICATION_ID)
+            } catch (t: Throwable) {
+                activeInstallIsSelfUpdate = false
+                uiState.value = uiState.value.copy(
+                    isUpdatingManager = false,
+                    managerUpdateProgress = null,
+                    errorMessage = "Ошибка обновления менеджера: ${t.message}"
+                )
+            }
+        }
     }
 
     private fun initialSteps(): List<PatchStep> = listOf(
@@ -237,9 +342,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startPatchFlow(source: LyudskoePatcher.SourceInput) {
-        if (uiState.value.isPatching) return
+        if (uiState.value.isPatching || uiState.value.isUpdatingManager) return
 
         lifecycleScope.launch {
+            activeInstallIsSelfUpdate = false
             uiState.value = uiState.value.copy(
                 isPatching = true,
                 steps = initialSteps(),
@@ -249,18 +355,21 @@ class MainActivity : ComponentActivity() {
             )
 
             try {
-                // Step 0: Resolve .lyud bundle (local override or GitHub Releases)
                 val lyudFile = uiState.value.localLyudFile ?: run {
                     updateStep("download", running = true, done = false, error = false, detail = "Поиск последнего релиза на GitHub...")
-                    val rel = uiState.value.release ?: repository.fetchLatestRelease().also {
+                    val rel = repository.fetchLatestRelease().also {
                         uiState.value = uiState.value.copy(release = it)
                     }
+                    pendingPatchRevisionToSave = rel.patchRevision
                     repository.downloadPatchBundle(rel) { doneBytes, totalBytes ->
                         val pct = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt() else 0
                         val mbDone = String.format("%.1f", doneBytes / (1024.0 * 1024.0))
                         val mbTotal = if (totalBytes > 0) String.format("%.1f", totalBytes / (1024.0 * 1024.0)) else "?"
                         updateStep("download", running = true, done = false, error = false, detail = "Загрузка ${rel.assetName}: $mbDone / $mbTotal МБ ($pct%)")
                     }
+                }
+                if (uiState.value.localLyudFile != null) {
+                    pendingPatchRevisionToSave = "local_${lyudFile.length()}"
                 }
                 updateStep("download", running = false, done = true, error = false, detail = lyudFile.name)
 
@@ -273,7 +382,10 @@ class MainActivity : ComponentActivity() {
                     }
                 )
 
-                uiState.value = uiState.value.copy(pendingInstallSet = prepared)
+                uiState.value = uiState.value.copy(
+                    pendingInstallSet = prepared,
+                    hasCachedOfficialBackup = patcher.hasCachedOfficialBackup()
+                )
 
                 if (prepared.needsUninstallFirst) {
                     updateStep(
@@ -300,8 +412,9 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun commitPreparedInstall(prepared: PreparedInstallSet) {
         try {
+            activeInstallIsSelfUpdate = false
             updateStep("install", running = true, done = false, error = false, detail = "Передача ${prepared.signedApks.size} APK в Android PackageInstaller...")
-            installer.installApks(prepared.signedApks)
+            installer.installApks(prepared.signedApks, PackageDetector.TARGET_PACKAGE)
         } catch (t: Throwable) {
             updateStep("install", running = false, done = false, error = true, detail = t.message ?: "Ошибка PackageInstaller")
             uiState.value = uiState.value.copy(

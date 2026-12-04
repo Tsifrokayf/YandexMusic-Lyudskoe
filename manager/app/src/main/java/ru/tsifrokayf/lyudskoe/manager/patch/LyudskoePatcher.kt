@@ -37,6 +37,7 @@ class LyudskoePatcher(
     sealed class SourceInput {
         data class InstalledApp(val info: InstalledMusicInfo) : SourceInput()
         data class UserSelectedFile(val uri: Uri, val displayName: String) : SourceInput()
+        data object CachedOfficialBackup : SourceInput()
     }
 
     data class ExtractedSource(
@@ -49,6 +50,29 @@ class LyudskoePatcher(
 
     private val outputDir: File
         get() = File(context.filesDir, "signed_output").apply { mkdirs() }
+
+    private val officialCacheDir: File
+        get() = File(context.filesDir, "official_cache")
+
+    fun hasCachedOfficialBackup(): Boolean {
+        val base = File(officialCacheDir, "base.apk")
+        return base.exists() && base.length() > 1_000_000L
+    }
+
+    fun clearCachedOfficialBackup() {
+        officialCacheDir.deleteRecursively()
+    }
+
+    private fun saveOfficialBackup(extracted: ExtractedSource) {
+        runCatching {
+            officialCacheDir.deleteRecursively()
+            officialCacheDir.mkdirs()
+            extracted.baseApk.copyTo(File(officialCacheDir, "base.apk"), overwrite = true)
+            for (split in extracted.splitApks) {
+                split.copyTo(File(officialCacheDir, split.name), overwrite = true)
+            }
+        }
+    }
 
     suspend fun runPatchPipeline(
         source: SourceInput,
@@ -97,6 +121,11 @@ class LyudskoePatcher(
             )
         }
         onStepUpdate("verify", false, true, false, "SHA-256 совпадает (${actualSha.take(12)}…)")
+
+        // Save verified official base + splits locally for seamless 1-tap future patch updates
+        if (source !is SourceInput.CachedOfficialBackup) {
+            saveOfficialBackup(extracted)
+        }
 
         // 4. Apply zstd binary deltas + write 16 KB aligned patched_base_unsigned.apk
         onStepUpdate("patch", true, false, false, "Применение бинарных патчей (zstd)...")
@@ -151,6 +180,23 @@ class LyudskoePatcher(
     private fun extractSource(source: SourceInput): ExtractedSource {
         val srcDir = File(workDir, "src").apply { mkdirs() }
         return when (source) {
+            is SourceInput.CachedOfficialBackup -> {
+                val cachedBase = File(officialCacheDir, "base.apk")
+                if (!cachedBase.exists()) {
+                    throw IllegalStateException("Локальный кэш официального APK не найден — выберите .apks вручную")
+                }
+                val baseCopy = File(srcDir, "base.apk")
+                cachedBase.copyTo(baseCopy, overwrite = true)
+                val splits = officialCacheDir.listFiles()
+                    .orEmpty()
+                    .filter { it.isFile && it.name.endsWith(".apk") && it.name != "base.apk" }
+                    .map { f ->
+                        val dst = File(srcDir, f.name)
+                        f.copyTo(dst, overwrite = true)
+                        dst
+                    }
+                ExtractedSource(baseCopy, splits)
+            }
             is SourceInput.InstalledApp -> {
                 val baseSrc = source.info.baseApkPath?.let { File(it) }
                     ?: throw IllegalStateException("Путь к установленной Яндекс Музыке не найден")

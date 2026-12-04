@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -54,6 +55,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.tsifrokayf.lyudskoe.manager.BuildConfig
 import ru.tsifrokayf.lyudskoe.manager.R
 import ru.tsifrokayf.lyudskoe.manager.model.InstalledStatus
 import ru.tsifrokayf.lyudskoe.manager.model.PatchStep
@@ -81,7 +83,8 @@ private val LyudskoeColorScheme = darkColorScheme(
 @Composable
 fun ManagerScreen(
     state: ManagerUiState,
-    onRefresh: () -> Unit,
+    onCheckUpdates: () -> Unit,
+    onUpdateManager: () -> Unit,
     onPatchInstalled: () -> Unit,
     onPickApkFile: () -> Unit,
     onPickLocalLyud: () -> Unit,
@@ -92,6 +95,8 @@ fun ManagerScreen(
     onOpenMusic: () -> Unit,
     onOpenUrl: (String) -> Unit
 ) {
+    val busy = state.isPatching || state.isUpdatingManager
+
     MaterialTheme(colorScheme = LyudskoeColorScheme) {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -129,24 +134,78 @@ fun ManagerScreen(
                             color = TextPrimary
                         )
                         Text(
-                            text = "Локальный патчер Яндекс Музыки • автор Tsifrokayf",
+                            text = "v${BuildConfig.VERSION_NAME} • автор Tsifrokayf",
                             fontSize = 12.sp,
                             color = TextSecondary
                         )
                     }
-                    IconButton(onClick = onRefresh, enabled = !state.isPatching) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = "Обновить",
-                            tint = GoldAccent
+                    IconButton(onClick = onCheckUpdates, enabled = !busy) {
+                        if (state.releaseLoading) {
+                            CircularProgressIndicator(
+                                color = GoldAccent,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = "Проверить обновления с GitHub",
+                                tint = GoldAccent
+                            )
+                        }
+                    }
+                }
+
+                // Manager Self-Update Banner (when newer Manager APK exists on GitHub)
+                if (state.hasManagerUpdate || state.isUpdatingManager) {
+                    val rel = state.release
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(GoldAccent.copy(alpha = 0.14f))
+                            .border(1.dp, GoldAccent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Доступно обновление ЛЮДСКОЕ Manager ${rel?.remoteManagerVersionName?.let { "v$it" } ?: ""}",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = GoldAccent
                         )
+                        Text(
+                            text = state.managerUpdateProgress
+                                ?: "Текущая версия: v${BuildConfig.VERSION_NAME}. Скачать и установить обновление напрямую с GitHub?",
+                            fontSize = 13.sp,
+                            color = TextPrimary
+                        )
+                        Button(
+                            onClick = onUpdateManager,
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = GoldAccent,
+                                contentColor = Color(0xFF141418)
+                            )
+                        ) {
+                            Icon(Icons.Rounded.Download, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                if (state.isUpdatingManager) "Загрузка обновления…" else "Обновить ЛЮДСКОЕ Manager",
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
 
                 // Status Card
                 StatusCard(
                     state = state,
-                    onOpenMusic = onOpenMusic
+                    onOpenMusic = onOpenMusic,
+                    onCheckUpdates = onCheckUpdates,
+                    busy = busy
                 )
 
                 // Local .lyud override chip if selected
@@ -182,16 +241,27 @@ fun ManagerScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    val canPatchInstalled = state.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE
-                    val primaryText = when (state.installed.status) {
-                        InstalledStatus.OFFICIAL_COMPATIBLE -> "Пропатчить установленную Яндекс Музыку"
-                        InstalledStatus.PATCHED_BY_MANAGER -> "ЛЮДСКОЕ уже установлено (выберите .apks для обновления)"
-                        else -> "Пропатчить установленную (нужна оф. 2026.11.4)"
+                    val canPatchDirectly = state.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ||
+                        state.hasCachedOfficialBackup
+
+                    val primaryText = when {
+                        state.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ->
+                            "Пропатчить установленную Яндекс Музыку"
+                        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER && state.hasCachedOfficialBackup && state.hasPatchUpdate ->
+                            "Обновить ЛЮДСКОЕ до актуального патча"
+                        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER && state.hasCachedOfficialBackup ->
+                            "Пересобрать ЛЮДСКОЕ из кэша"
+                        state.hasCachedOfficialBackup ->
+                            "Установить ЛЮДСКОЕ из кэша 2026.11.4"
+                        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER ->
+                            "Обновить (выберите официальный .apks ниже)"
+                        else ->
+                            "Пропатчить установленную (нужна оф. 2026.11.4)"
                     }
 
                     Button(
                         onClick = onPatchInstalled,
-                        enabled = !state.isPatching && canPatchInstalled,
+                        enabled = !busy && canPatchDirectly,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -210,7 +280,7 @@ fun ManagerScreen(
 
                     OutlinedButton(
                         onClick = onPickApkFile,
-                        enabled = !state.isPatching,
+                        enabled = !busy,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
@@ -222,7 +292,7 @@ fun ManagerScreen(
                         Text("Выбрать .apks / .apk вручную", fontSize = 14.sp)
                     }
 
-                    if (state.pendingInstallSet != null && !state.isPatching) {
+                    if (state.pendingInstallSet != null && !busy) {
                         Button(
                             onClick = onResumePreparedInstall,
                             modifier = Modifier
@@ -242,7 +312,7 @@ fun ManagerScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        TextButton(onClick = onPickLocalLyud, enabled = !state.isPatching) {
+                        TextButton(onClick = onPickLocalLyud, enabled = !busy) {
                             Text("Выбрать свой .lyud", color = TextSecondary, fontSize = 12.sp)
                         }
                         TextButton(onClick = { onOpenUrl(PatchRepository.GITHUB_URL) }) {
@@ -304,7 +374,7 @@ fun ManagerScreen(
                                 color = TextPrimary
                             )
                             Text(
-                                text = rel.changelog.trim(),
+                                text = rel.changelog,
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp,
                                 color = TextSecondary
@@ -406,30 +476,37 @@ fun ManagerScreen(
 @Composable
 private fun StatusCard(
     state: ManagerUiState,
-    onOpenMusic: () -> Unit
+    onOpenMusic: () -> Unit,
+    onCheckUpdates: () -> Unit,
+    busy: Boolean
 ) {
-    val (badgeColor, badgeText, subtitle) = when (state.installed.status) {
-        InstalledStatus.PATCHED_BY_MANAGER -> Triple(
+    val (badgeColor, badgeText, subtitle) = when {
+        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER && state.hasPatchUpdate -> Triple(
+            GoldAccent,
+            "Доступно обновление патча!",
+            "Установлено ЛЮДСКОЕ ${state.installed.versionName ?: ""} • на GitHub вышел патч ${state.release?.patchRevision ?: ""}"
+        )
+        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER -> Triple(
             GreenOk,
             "ЛЮДСКОЕ установлено",
             "Версия ${state.installed.versionName ?: "?"} • подписано вашим локальным ключом"
         )
-        InstalledStatus.OFFICIAL_COMPATIBLE -> Triple(
+        state.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE -> Triple(
             GoldAccent,
             "Готово к патчу",
             "Найдена официальная Яндекс Музыка ${state.installed.versionName} (${state.installed.splitApkPaths.size} сплитов)"
         )
-        InstalledStatus.OFFICIAL_WRONG_VERSION -> Triple(
+        state.installed.status == InstalledStatus.OFFICIAL_WRONG_VERSION -> Triple(
             RedErr,
             "Другая версия: ${state.installed.versionName ?: "?"}",
             "Нужна официальная 2026.11.4 или выберите её .apks вручную"
         )
-        InstalledStatus.PATCHED_OTHER -> Triple(
+        state.installed.status == InstalledStatus.PATCHED_OTHER -> Triple(
             GoldAccent,
             "Установлен мод (другая подпись)",
             "Версия ${state.installed.versionName ?: "?"} • выберите официальный .apks 2026.11.4 вручную"
         )
-        InstalledStatus.NOT_INSTALLED -> Triple(
+        else -> Triple(
             TextSecondary,
             "Яндекс Музыка не установлена",
             "Установите официальную 2026.11.4 или выберите .apks файл ниже"
@@ -470,18 +547,28 @@ private fun StatusCard(
         Text(text = subtitle, fontSize = 13.sp, color = TextSecondary)
 
         val releaseLine = when {
-            state.releaseLoading -> "Проверка обновлений патча на GitHub…"
+            state.releaseLoading -> "Проверка обновлений на GitHub…"
             state.release != null -> {
                 val mb = String.format("%.1f МБ", state.release.assetSizeBytes / (1024.0 * 1024.0))
-                "Актуальный патч: ${state.release.tagName} (${state.release.assetName}, $mb)"
+                "GitHub Releases: ${state.release.patchRevision} (${state.release.assetName}, $mb)"
             }
             else -> "GitHub недоступен (${state.releaseError ?: "нет сети"}) — можно выбрать локальный .lyud"
         }
-        Text(
-            text = releaseLine,
-            fontSize = 12.sp,
-            color = if (state.release != null) GoldAccent.copy(alpha = 0.9f) else TextSecondary
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = releaseLine,
+                fontSize = 12.sp,
+                color = if (state.release != null) GoldAccent.copy(alpha = 0.9f) else TextSecondary,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onCheckUpdates, enabled = !busy && !state.releaseLoading) {
+                Text("Проверить", color = GoldAccent, fontSize = 12.sp)
+            }
+        }
     }
 }
 
