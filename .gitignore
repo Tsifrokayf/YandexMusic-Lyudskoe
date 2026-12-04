@@ -1,0 +1,9 @@
+# Exclude decompiled sources, APKs, and signing keys
+work/
+work-jadx/
+*.apk
+*.apks
+*.idsig
+*.keystore
+*.jks
+.DS_Store
