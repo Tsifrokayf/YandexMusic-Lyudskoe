@@ -1,9 +1,19 @@
-# Exclude decompiled sources, APKs, and signing keys
+# Exclude decompiled sources, APKs, patch binaries, and signing keys
 work/
 work-jadx/
 *.apk
 *.apks
+*.lyud
 *.idsig
 *.keystore
 *.jks
 .DS_Store
+
+# Gradle / Android Manager build artifacts
+manager/.gradle/
+manager/.kotlin/
+manager/build/
+manager/app/build/
+manager/local.properties
+__pycache__/
+*.pyc
