@@ -5,7 +5,7 @@ import java.io.File
 enum class InstalledStatus {
     NOT_INSTALLED,
     OFFICIAL_COMPATIBLE,
-    OFFICIAL_WRONG_VERSION,
+    OFFICIAL_ANY_VERSION,
     PATCHED_BY_MANAGER,
     PATCHED_OTHER
 }

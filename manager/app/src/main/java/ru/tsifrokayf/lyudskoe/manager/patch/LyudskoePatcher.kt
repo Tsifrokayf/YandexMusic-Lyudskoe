@@ -76,7 +76,7 @@ class LyudskoePatcher(
 
     suspend fun runPatchPipeline(
         source: SourceInput,
-        lyudFile: File,
+        lyudFile: File?,
         installedInfo: InstalledMusicInfo,
         onStepUpdate: (stepId: String, running: Boolean, done: Boolean, error: Boolean, detail: String) -> Unit
     ): PreparedInstallSet = withContext(Dispatchers.IO) {
@@ -85,15 +85,19 @@ class LyudskoePatcher(
         outputDir.deleteRecursively()
         outputDir.mkdirs()
 
-        // 1. Parse .lyud manifest
-        onStepUpdate("manifest", true, false, false, "Чтение manifest.json...")
-        val manifest = repository.readManifest(lyudFile)
+        // 1. Parse .lyud manifest if available
+        onStepUpdate("manifest", true, false, false, "Проверка режима патчинга...")
+        val manifest: PatchManifest? = lyudFile?.let { runCatching { repository.readManifest(it) }.getOrNull() }
         onStepUpdate(
             "manifest",
             false,
             true,
             false,
-            "Патч ${manifest.name} для ${manifest.targetVersionName} (${manifest.deltas.size} дельт, ${manifest.adds.size} файлов)"
+            if (manifest != null) {
+                "Точный .lyud (${manifest.targetVersionName}) + универсальный движок для любых версий"
+            } else {
+                "Универсальный автономный режим (любая версия Яндекс Музыки)"
+            }
         )
 
         // 2. Extract official base.apk + splits (copies BEFORE any uninstall!)
@@ -107,39 +111,55 @@ class LyudskoePatcher(
             "base.apk (${formatMb(extracted.baseApk.length())}) + ${extracted.splitApks.size} сплитов"
         )
 
-        // 3. Verify official base.apk SHA-256
-        onStepUpdate("verify", true, false, false, "Проверка SHA-256 официального base.apk...")
+        // 3. Check SHA-256 -> choose Exact Delta (.lyud) OR Universal Bytecode Patcher (ANY version!)
+        onStepUpdate("verify", true, false, false, "Определение версии base.apk (SHA-256)...")
         val actualSha = detector.sha256File(extracted.baseApk)
-        if (!actualSha.equals(manifest.baseApkSha256, ignoreCase = true)) {
-            val shortActual = actualSha.take(12)
-            val shortExpected = manifest.baseApkSha256.take(12)
-            throw IllegalStateException(
-                "Несовместимая версия Яндекс Музыки!\n" +
-                    "Требуется официальная ${manifest.targetVersionName} (SHA-256: $shortExpected…), " +
-                    "а получено: $shortActual….\n" +
-                    "Установите официальную Яндекс Музыку ${manifest.targetVersionName} или выберите её .apks вручную."
-            )
-        }
-        onStepUpdate("verify", false, true, false, "SHA-256 совпадает (${actualSha.take(12)}…)")
+        val useExactDelta = manifest != null && lyudFile != null &&
+            actualSha.equals(manifest.baseApkSha256, ignoreCase = true)
 
-        // Save verified official base + splits locally for seamless 1-tap future patch updates
+        if (useExactDelta) {
+            onStepUpdate("verify", false, true, false, "Точное совпадение ${manifest!!.targetVersionName} — быстрый дельта-патч (.lyud)")
+        } else {
+            onStepUpdate("verify", false, true, false, "Другая версия (${actualSha.take(10)}…) — включён универсальный патчер (dexlib2)")
+        }
+
+        // Save official base + splits locally for seamless 1-tap future patch updates
         if (source !is SourceInput.CachedOfficialBackup) {
             saveOfficialBackup(extracted)
         }
 
-        // 4. Apply zstd binary deltas + write 16 KB aligned patched_base_unsigned.apk
-        onStepUpdate("patch", true, false, false, "Применение бинарных патчей (zstd)...")
+        // 4. Patch base.apk (Exact Delta OR Universal Bytecode Patcher)
         val unsignedBase = File(workDir, "patched_base_unsigned.apk")
-        applyBinaryPatch(extracted.baseApk, lyudFile, manifest, unsignedBase) { idx, total, name ->
-            onStepUpdate("patch", true, false, false, "Патч $idx/$total: $name")
+        if (useExactDelta) {
+            onStepUpdate("patch", true, false, false, "Применение бинарных патчей (zstd)...")
+            applyBinaryPatch(extracted.baseApk, lyudFile!!, manifest!!, unsignedBase) { idx, total, name ->
+                onStepUpdate("patch", true, false, false, "Патч $idx/$total: $name")
+            }
+            onStepUpdate(
+                "patch",
+                false,
+                true,
+                false,
+                "Точный патч собран (${formatMb(unsignedBase.length())}, 16 КБ)"
+            )
+        } else {
+            onStepUpdate("patch", true, false, false, "Запуск универсального патчера байткода...")
+            val uniAssets = loadUniversalAssets(lyudFile)
+            val report = UniversalYandexPatcher.patchAnyBaseApk(
+                inputBaseApk = extracted.baseApk,
+                outputUnsignedApk = unsignedBase,
+                assets = uniAssets
+            ) { msg ->
+                onStepUpdate("patch", true, false, false, msg)
+            }
+            onStepUpdate(
+                "patch",
+                false,
+                true,
+                false,
+                "Универсальный патч: ${report.matchedHooks.size} хуков применено (${formatMb(unsignedBase.length())})"
+            )
         }
-        onStepUpdate(
-            "patch",
-            false,
-            true,
-            false,
-            "Собран base.apk (${formatMb(unsignedBase.length())}, 16KB align)"
-        )
 
         // 5. Sign patched base.apk + re-sign all split APKs with persistent local keystore
         onStepUpdate("sign", true, false, false, "Локальная подпись APK (v2 + v3)...")
@@ -168,12 +188,58 @@ class LyudskoePatcher(
 
         // Needs uninstall first if ru.yandex.music is currently installed with a DIFFERENT signature
         val needsUninstall = installedInfo.status == InstalledStatus.OFFICIAL_COMPATIBLE ||
-            installedInfo.status == InstalledStatus.OFFICIAL_WRONG_VERSION ||
+            installedInfo.status == InstalledStatus.OFFICIAL_ANY_VERSION ||
             installedInfo.status == InstalledStatus.PATCHED_OTHER
 
         PreparedInstallSet(
             signedApks = signedApks,
             needsUninstallFirst = needsUninstall
+        )
+    }
+
+    private fun loadUniversalAssets(lyudFile: File?): UniversalYandexPatcher.UniversalAssets {
+        val am = context.assets
+        val runtimeDex = am.open("universal/lyudskoe_runtime.dex").use { it.readBytes() }
+        val launcherFgPng = am.open("universal/icons/ic_launcher_foreground.png").use { it.readBytes() }
+
+        val densities = listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+        val mipmaps = LinkedHashMap<String, ByteArray>()
+        for (d in densities) {
+            mipmaps[d] = am.open("universal/icons/ic_launcher_$d.webp").use { it.readBytes() }
+            mipmaps["${d}_round"] = am.open("universal/icons/ic_launcher_round_$d.webp").use { it.readBytes() }
+        }
+
+        val bundleNames = listOf(
+            "uncensored_db.tsv",
+            "uncensored_tracks.tsv",
+            "uncensored_removed.txt",
+            "cover_lyudskoe.jpg",
+            "cover_shaurma.jpg"
+        )
+        val assetsMap = LinkedHashMap<String, ByteArray>()
+        for (name in bundleNames) {
+            assetsMap[name] = am.open("universal/$name").use { it.readBytes() }
+        }
+
+        // If a newer .lyud bundle was downloaded, prefer its fresher track database assets!
+        if (lyudFile != null && lyudFile.exists()) {
+            runCatching {
+                ZipFile(lyudFile).use { zf ->
+                    for (name in bundleNames) {
+                        val e = zf.getEntry("add/assets/$name")
+                        if (e != null) {
+                            assetsMap[name] = zf.getInputStream(e).use { it.readBytes() }
+                        }
+                    }
+                }
+            }
+        }
+
+        return UniversalYandexPatcher.UniversalAssets(
+            runtimeDex = runtimeDex,
+            assetsToBundle = assetsMap,
+            launcherFgPng = launcherFgPng,
+            mipmapWebps = mipmaps
         )
     }
 

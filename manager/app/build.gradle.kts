@@ -12,8 +12,8 @@ android {
         applicationId = "ru.tsifrokayf.lyudskoe.manager"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "2.0.0"
     }
 
     buildTypes {
@@ -65,7 +65,10 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // On-device zstd binary-delta patcher & Google official APK v2/v3 signer
+    // On-device zstd binary-delta patcher, universal dexlib2 bytecode patcher & Google official APK v2/v3 signer
     implementation("com.github.luben:zstd-jni:1.5.6-8@aar")
     implementation("com.android.tools.build:apksig:8.11.1")
+    implementation("com.android.tools.smali:smali-dexlib2:3.0.9")
+
+    testImplementation("junit:junit:4.13.2")
 }

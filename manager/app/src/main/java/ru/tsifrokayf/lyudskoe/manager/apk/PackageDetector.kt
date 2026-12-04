@@ -56,10 +56,10 @@ class PackageDetector(
                     InstalledStatus.PATCHED_BY_MANAGER
                 baseSha != null && baseSha.equals(expectedBaseSha256, ignoreCase = true) ->
                     InstalledStatus.OFFICIAL_COMPATIBLE
-                versionName?.contains("2026.11.4") == true && baseSha != null ->
-                    InstalledStatus.PATCHED_OTHER
+                baseSha != null ->
+                    InstalledStatus.OFFICIAL_ANY_VERSION
                 else ->
-                    InstalledStatus.OFFICIAL_WRONG_VERSION
+                    InstalledStatus.PATCHED_OTHER
             }
 
             InstalledMusicInfo(

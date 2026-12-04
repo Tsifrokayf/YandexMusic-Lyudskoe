@@ -133,7 +133,9 @@ class MainActivity : ComponentActivity() {
                 onUpdateManager = { startManagerSelfUpdate() },
                 onPatchInstalled = {
                     val s = uiState.value
-                    val src = if (s.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE) {
+                    val src = if (s.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ||
+                        s.installed.status == InstalledStatus.OFFICIAL_ANY_VERSION
+                    ) {
                         LyudskoePatcher.SourceInput.InstalledApp(s.installed)
                     } else {
                         LyudskoePatcher.SourceInput.CachedOfficialBackup
@@ -355,23 +357,53 @@ class MainActivity : ComponentActivity() {
             )
 
             try {
-                val lyudFile = uiState.value.localLyudFile ?: run {
-                    updateStep("download", running = true, done = false, error = false, detail = "Поиск последнего релиза на GitHub...")
-                    val rel = repository.fetchLatestRelease().also {
-                        uiState.value = uiState.value.copy(release = it)
+                val isKnownNonDeltaInstalled = source is LyudskoePatcher.SourceInput.InstalledApp &&
+                    source.info.status == InstalledStatus.OFFICIAL_ANY_VERSION
+
+                val lyudFile: File? = when {
+                    uiState.value.localLyudFile != null -> {
+                        val f = uiState.value.localLyudFile!!
+                        pendingPatchRevisionToSave = "local_${f.length()}"
+                        updateStep("download", running = false, done = true, error = false, detail = f.name)
+                        f
                     }
-                    pendingPatchRevisionToSave = rel.patchRevision
-                    repository.downloadPatchBundle(rel) { doneBytes, totalBytes ->
-                        val pct = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt() else 0
-                        val mbDone = String.format("%.1f", doneBytes / (1024.0 * 1024.0))
-                        val mbTotal = if (totalBytes > 0) String.format("%.1f", totalBytes / (1024.0 * 1024.0)) else "?"
-                        updateStep("download", running = true, done = false, error = false, detail = "Загрузка ${rel.assetName}: $mbDone / $mbTotal МБ ($pct%)")
+                    isKnownNonDeltaInstalled -> {
+                        pendingPatchRevisionToSave = "universal_${BuildConfig.VERSION_NAME}"
+                        updateStep(
+                            "download",
+                            running = false,
+                            done = true,
+                            error = false,
+                            detail = "Встроенный универсальный движок v${BuildConfig.VERSION_NAME} (загрузка .lyud не требуется)"
+                        )
+                        null
+                    }
+                    else -> {
+                        updateStep("download", running = true, done = false, error = false, detail = "Поиск последнего релиза на GitHub...")
+                        val downloaded = runCatching {
+                            val rel = repository.fetchLatestRelease().also {
+                                uiState.value = uiState.value.copy(release = it)
+                            }
+                            pendingPatchRevisionToSave = rel.patchRevision
+                            repository.downloadPatchBundle(rel) { doneBytes, totalBytes ->
+                                val pct = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt() else 0
+                                val mbDone = String.format("%.1f", doneBytes / (1024.0 * 1024.0))
+                                val mbTotal = if (totalBytes > 0) String.format("%.1f", totalBytes / (1024.0 * 1024.0)) else "?"
+                                runOnUiThread {
+                                    updateStep("download", running = true, done = false, error = false, detail = "Загрузка ${rel.assetName}: $mbDone / $mbTotal МБ ($pct%)")
+                                }
+                            }
+                        }.getOrNull()
+
+                        if (downloaded != null) {
+                            updateStep("download", running = false, done = true, error = false, detail = downloaded.name)
+                        } else {
+                            pendingPatchRevisionToSave = "universal_${BuildConfig.VERSION_NAME}"
+                            updateStep("download", running = false, done = true, error = false, detail = "GitHub недоступен — используем встроенный универсальный движок")
+                        }
+                        downloaded
                     }
                 }
-                if (uiState.value.localLyudFile != null) {
-                    pendingPatchRevisionToSave = "local_${lyudFile.length()}"
-                }
-                updateStep("download", running = false, done = true, error = false, detail = lyudFile.name)
 
                 val prepared = patcher.runPatchPipeline(
                     source = source,

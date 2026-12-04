@@ -242,21 +242,24 @@ fun ManagerScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val canPatchDirectly = state.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ||
+                        state.installed.status == InstalledStatus.OFFICIAL_ANY_VERSION ||
                         state.hasCachedOfficialBackup
 
                     val primaryText = when {
                         state.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ->
-                            "Пропатчить установленную Яндекс Музыку"
+                            "Пропатчить Яндекс Музыку (точный .lyud)"
+                        state.installed.status == InstalledStatus.OFFICIAL_ANY_VERSION ->
+                            "Пропатчить ${state.installed.versionName?.substringBefore(' ') ?: "Яндекс Музыку"} (универсально)"
                         state.installed.status == InstalledStatus.PATCHED_BY_MANAGER && state.hasCachedOfficialBackup && state.hasPatchUpdate ->
                             "Обновить ЛЮДСКОЕ до актуального патча"
                         state.installed.status == InstalledStatus.PATCHED_BY_MANAGER && state.hasCachedOfficialBackup ->
                             "Пересобрать ЛЮДСКОЕ из кэша"
                         state.hasCachedOfficialBackup ->
-                            "Установить ЛЮДСКОЕ из кэша 2026.11.4"
+                            "Установить ЛЮДСКОЕ из кэша"
                         state.installed.status == InstalledStatus.PATCHED_BY_MANAGER ->
-                            "Обновить (выберите официальный .apks ниже)"
+                            "Обновить (выберите любой .apks / .apk ниже)"
                         else ->
-                            "Пропатчить установленную (нужна оф. 2026.11.4)"
+                            "Установите любую Яндекс Музыку или выберите .apks"
                     }
 
                     Button(
@@ -493,23 +496,23 @@ private fun StatusCard(
         )
         state.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE -> Triple(
             GoldAccent,
-            "Готово к патчу",
-            "Найдена официальная Яндекс Музыка ${state.installed.versionName} (${state.installed.splitApkPaths.size} сплитов)"
+            "Готово к патчу (точный режим)",
+            "Официальная Яндекс Музыка ${state.installed.versionName} (${state.installed.splitApkPaths.size} сплитов) • полный патч .lyud"
         )
-        state.installed.status == InstalledStatus.OFFICIAL_WRONG_VERSION -> Triple(
-            RedErr,
-            "Другая версия: ${state.installed.versionName ?: "?"}",
-            "Нужна официальная 2026.11.4 или выберите её .apks вручную"
+        state.installed.status == InstalledStatus.OFFICIAL_ANY_VERSION -> Triple(
+            GoldAccent,
+            "Готово к патчу (универсальный режим)",
+            "Версия ${state.installed.versionName ?: "?"} (${state.installed.splitApkPaths.size} сплитов) • автопоиск хуков байткода (dexlib2)"
         )
         state.installed.status == InstalledStatus.PATCHED_OTHER -> Triple(
             GoldAccent,
             "Установлен мод (другая подпись)",
-            "Версия ${state.installed.versionName ?: "?"} • выберите официальный .apks 2026.11.4 вручную"
+            "Версия ${state.installed.versionName ?: "?"} • выберите официальный .apks / .apk вручную"
         )
         else -> Triple(
             TextSecondary,
             "Яндекс Музыка не установлена",
-            "Установите официальную 2026.11.4 или выберите .apks файл ниже"
+            "Установите любую версию Яндекс Музыки из магазина или выберите .apks / .apk ниже"
         )
     }
 
