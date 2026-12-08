@@ -19,12 +19,26 @@ class PatchRepository(private val context: Context) {
     companion object {
         const val GITHUB_REPO = "Tsifrokayf/YandexMusic-Lyudskoe"
         const val RELEASES_API_URL = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
+        const val VERSION_JSON_URL = "https://raw.githubusercontent.com/$GITHUB_REPO/main/version.json"
         const val DONATE_URL = "https://pay.cloudtips.ru/p/d783fec6"
         const val GITHUB_URL = "https://github.com/$GITHUB_REPO"
 
         private const val PREFS_NAME = "lyudskoe_manager_prefs"
         private const val KEY_INSTALLED_PATCH_REV = "installed_patch_revision"
         private const val KEY_CACHED_LYUD_UPDATED_AT = "cached_lyud_updated_at"
+
+        fun compareSemVer(remote: String?, local: String?): Int {
+            if (remote.isNullOrBlank() || local.isNullOrBlank()) return 0
+            val r = remote.trim().removePrefix("v").split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+            val l = local.trim().removePrefix("v").split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+            val max = maxOf(r.size, l.size)
+            for (i in 0 until max) {
+                val rv = r.getOrElse(i) { 0 }
+                val lv = l.getOrElse(i) { 0 }
+                if (rv != lv) return rv.compareTo(lv)
+            }
+            return 0
+        }
     }
 
     private val prefs
@@ -42,14 +56,73 @@ class PatchRepository(private val context: Context) {
         prefs.edit().putString(KEY_INSTALLED_PATCH_REV, revision).apply()
     }
 
+    /**
+     * Checks latest GitHub Release AND version.json (rate-limit-free fallback/cross-check).
+     * Never fails just because a release only contains LyudskoeManager.apk without a .lyud file.
+     */
     suspend fun fetchLatestRelease(): RemoteReleaseInfo = withContext(Dispatchers.IO) {
+        val fromApi = runCatching { fetchFromGitHubReleasesApi() }.getOrNull()
+        val fromJson = runCatching { fetchFromVersionJson() }.getOrNull()
+
+        when {
+            fromApi != null && fromJson != null -> {
+                // Merge: prefer the newer Manager version across both sources
+                val useJsonMgr = fromJson.remoteManagerVersionCode > fromApi.remoteManagerVersionCode ||
+                    compareSemVer(fromJson.remoteManagerVersionName, fromApi.remoteManagerVersionName) > 0
+                fromApi.copy(
+                    remoteManagerVersionCode = if (useJsonMgr) fromJson.remoteManagerVersionCode else fromApi.remoteManagerVersionCode,
+                    remoteManagerVersionName = if (useJsonMgr) fromJson.remoteManagerVersionName else fromApi.remoteManagerVersionName,
+                    managerApkName = fromApi.managerApkName ?: fromJson.managerApkName,
+                    managerApkUrl = fromApi.managerApkUrl ?: fromJson.managerApkUrl,
+                    managerApkSizeBytes = if (fromApi.managerApkSizeBytes > 0L) fromApi.managerApkSizeBytes else fromJson.managerApkSizeBytes
+                )
+            }
+            fromApi != null -> fromApi
+            fromJson != null -> fromJson
+            else -> fetchFromGitHubReleasesApi() // rethrow concrete error for UI
+        }
+    }
+
+    private fun fetchFromVersionJson(): RemoteReleaseInfo {
+        val conn = (URL("$VERSION_JSON_URL?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 12_000
+            readTimeout = 15_000
+            useCaches = false
+            setRequestProperty("Cache-Control", "no-cache")
+            setRequestProperty("User-Agent", "LyudskoeManager/2.2")
+        }
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) throw IllegalStateException("version.json HTTP $code")
+            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            return RemoteReleaseInfo(
+                tagName = json.optString("releaseTag", "v2026.11.4"),
+                releaseName = json.optString("releaseName", "ЛЮДСКОЕ Manager"),
+                assetName = json.optString("lyudAssetName", ""),
+                downloadUrl = json.optString("lyudDownloadUrl", ""),
+                assetSizeBytes = json.optLong("lyudSizeBytes", 0L),
+                assetUpdatedAt = json.optString("patchRevision", ""),
+                patchRevision = json.optString("patchRevision", ""),
+                changelog = json.optString("changelog", ""),
+                managerApkName = json.optString("managerApkName", "LyudskoeManager.apk"),
+                managerApkUrl = json.optString("managerApkUrl", "").ifBlank { null },
+                managerApkSizeBytes = json.optLong("managerApkSizeBytes", 0L),
+                remoteManagerVersionCode = json.optInt("managerVersionCode", 0),
+                remoteManagerVersionName = json.optString("managerVersionName", "").ifBlank { null }
+            )
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun fetchFromGitHubReleasesApi(): RemoteReleaseInfo {
         val conn = (URL(RELEASES_API_URL).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000
             useCaches = false
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("Cache-Control", "no-cache")
-            setRequestProperty("User-Agent", "LyudskoeManager/1.1")
+            setRequestProperty("User-Agent", "LyudskoeManager/2.2")
         }
         try {
             val code = conn.responseCode
@@ -65,10 +138,9 @@ class PatchRepository(private val context: Context) {
             val cleanChangelog = rawBody.replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "").trim()
 
             val assets = json.optJSONArray("assets")
-                ?: throw IllegalStateException("В релизе нет прикреплённых файлов патча (.lyud)")
 
-            var lyudName: String? = null
-            var lyudUrl: String? = null
+            var lyudName = ""
+            var lyudUrl = ""
             var lyudSize = 0L
             var lyudUpdatedAt = ""
 
@@ -76,34 +148,35 @@ class PatchRepository(private val context: Context) {
             var mgrUrl: String? = null
             var mgrSize = 0L
 
-            for (i in 0 until assets.length()) {
-                val a = assets.getJSONObject(i)
-                val assetName = a.optString("name", "")
-                when {
-                    assetName.endsWith(".lyud") -> {
-                        lyudName = assetName
-                        lyudUrl = a.getString("browser_download_url")
-                        lyudSize = a.optLong("size", 0L)
-                        lyudUpdatedAt = a.optString("updated_at", "")
-                    }
-                    assetName.endsWith(".apk") && assetName.contains("Manager", ignoreCase = true) -> {
-                        mgrName = assetName
-                        mgrUrl = a.getString("browser_download_url")
-                        mgrSize = a.optLong("size", 0L)
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val a = assets.getJSONObject(i)
+                    val assetName = a.optString("name", "")
+                    when {
+                        assetName.endsWith(".lyud") -> {
+                            lyudName = assetName
+                            lyudUrl = a.getString("browser_download_url")
+                            lyudSize = a.optLong("size", 0L)
+                            lyudUpdatedAt = a.optString("updated_at", "")
+                        }
+                        assetName.endsWith(".apk") && assetName.contains("Manager", ignoreCase = true) -> {
+                            mgrName = assetName
+                            mgrUrl = a.getString("browser_download_url")
+                            mgrSize = a.optLong("size", 0L)
+                        }
                     }
                 }
-            }
-
-            if (lyudName == null || lyudUrl == null) {
-                throw IllegalStateException("В релизе $tag не найден файл патча *.lyud")
             }
 
             val patchRev = meta["patch-revision"]
                 ?: "${tag}_${lyudSize}_${lyudUpdatedAt}"
             val remoteMgrCode = meta["manager-version-code"]?.toIntOrNull() ?: 0
-            val remoteMgrName = meta["manager-version-name"]
+            // Also extract "Manager v2.2.0" from title if hidden comment was edited/removed on GitHub web
+            val titleVer = Regex("Manager\\s+v?(\\d+\\.\\d+(?:\\.\\d+)?)", RegexOption.IGNORE_CASE)
+                .find(name)?.groupValues?.getOrNull(1)
+            val remoteMgrName = meta["manager-version-name"] ?: titleVer
 
-            RemoteReleaseInfo(
+            return RemoteReleaseInfo(
                 tagName = tag,
                 releaseName = name,
                 assetName = lyudName,
@@ -146,6 +219,9 @@ class PatchRepository(private val context: Context) {
         release: RemoteReleaseInfo,
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
     ): File = withContext(Dispatchers.IO) {
+        require(release.downloadUrl.isNotBlank() && release.assetName.isNotBlank()) {
+            "В релизе ${release.tagName} не найден файл патча .lyud"
+        }
         val target = File(patchesDir, release.assetName)
         val cachedUpdatedAt = prefs.getString(KEY_CACHED_LYUD_UPDATED_AT, "") ?: ""
         val upToDate = target.exists() &&
@@ -190,7 +266,7 @@ class PatchRepository(private val context: Context) {
             connectTimeout = 20_000
             readTimeout = 60_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "LyudskoeManager/1.1")
+            setRequestProperty("User-Agent", "LyudskoeManager/2.2")
         }
         try {
             val code = conn.responseCode

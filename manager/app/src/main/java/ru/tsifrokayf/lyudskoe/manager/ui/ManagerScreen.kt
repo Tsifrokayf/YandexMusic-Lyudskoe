@@ -87,6 +87,7 @@ fun ManagerScreen(
     state: ManagerUiState,
     onCheckUpdates: () -> Unit,
     onUpdateManager: () -> Unit,
+    onDismissManagerUpdateDialog: () -> Unit,
     onToggleSafeMode: (Boolean) -> Unit,
     onPatchInstalled: () -> Unit,
     onPickApkFile: () -> Unit,
@@ -475,6 +476,44 @@ fun ManagerScreen(
             }
         }
 
+        if (state.showManagerUpdateDialog && state.release != null) {
+            val rel = state.release
+            val verLabel = rel.remoteManagerVersionName?.let { "v$it" } ?: "v${rel.remoteManagerVersionCode}"
+            AlertDialog(
+                onDismissRequest = onDismissManagerUpdateDialog,
+                containerColor = CardDark,
+                title = {
+                    Text(
+                        "Доступно обновление менеджера $verLabel",
+                        color = GoldAccent,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text(
+                        "Текущая версия: v${BuildConfig.VERSION_NAME}\n" +
+                            "Новая версия на GitHub: $verLabel (${rel.tagName})\n\n" +
+                            (rel.changelog.take(450).ifBlank { "Улучшения стабильности и новые исправления." }),
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = onUpdateManager,
+                        colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = Color(0xFF141418))
+                    ) {
+                        Text("Обновить сейчас", fontWeight = FontWeight.SemiBold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismissManagerUpdateDialog) {
+                        Text("Позже", color = TextSecondary)
+                    }
+                }
+            )
+        }
+
         if (state.showUninstallDialog) {
             AlertDialog(
                 onDismissRequest = onDismissUninstallDialog,
@@ -586,25 +625,48 @@ private fun StatusCard(
         }
         Text(text = subtitle, fontSize = 13.sp, color = TextSecondary)
 
-        val releaseLine = when {
-            state.releaseLoading -> "Проверка обновлений на GitHub…"
-            state.release != null -> {
-                val mb = String.format("%.1f МБ", state.release.assetSizeBytes / (1024.0 * 1024.0))
-                "GitHub Releases: ${state.release.patchRevision} (${state.release.assetName}, $mb)"
+        val managerStatusLine = when {
+            state.releaseLoading -> "Проверка релизов и обновлений менеджера на GitHub…"
+            state.hasManagerUpdate -> {
+                val nextVer = state.release?.remoteManagerVersionName ?: state.release?.remoteManagerVersionCode.toString()
+                "Менеджер v${BuildConfig.VERSION_NAME} → доступна v$nextVer!"
             }
-            else -> "GitHub недоступен (${state.releaseError ?: "нет сети"}) — можно выбрать локальный .lyud"
+            state.release != null -> "Менеджер v${BuildConfig.VERSION_NAME} • актуальная версия (GitHub)"
+            else -> "GitHub недоступен (${state.releaseError ?: "нет сети"})"
+        }
+        val releaseLine = when {
+            state.releaseLoading -> ""
+            state.release != null && state.release.assetSizeBytes > 0L -> {
+                val mb = String.format("%.1f МБ", state.release.assetSizeBytes / (1024.0 * 1024.0))
+                "Релиз ${state.release.tagName} • патч ${state.release.patchRevision} ($mb)"
+            }
+            state.release != null -> "Релиз ${state.release.tagName}"
+            else -> "Можно выбрать локальный .lyud или патчить автономно"
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = releaseLine,
-                fontSize = 12.sp,
-                color = if (state.release != null) GoldAccent.copy(alpha = 0.9f) else TextSecondary,
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = managerStatusLine,
+                    fontSize = 12.sp,
+                    fontWeight = if (state.hasManagerUpdate) FontWeight.SemiBold else FontWeight.Normal,
+                    color = when {
+                        state.hasManagerUpdate -> GoldAccent
+                        state.release != null -> GreenOk.copy(alpha = 0.9f)
+                        else -> TextSecondary
+                    }
+                )
+                if (releaseLine.isNotEmpty()) {
+                    Text(
+                        text = releaseLine,
+                        fontSize = 11.sp,
+                        color = TextSecondary
+                    )
+                }
+            }
             TextButton(onClick = onCheckUpdates, enabled = !busy && !state.releaseLoading) {
                 Text("Проверить", color = GoldAccent, fontSize = 12.sp)
             }

@@ -1,0 +1,13 @@
+{
+  "managerVersionCode": 5,
+  "managerVersionName": "2.2.0",
+  "releaseTag": "v2026.11.4",
+  "releaseName": "ЛЮДСКОЕ Manager v2.2.0 + патч 2026.11.4",
+  "managerApkName": "LyudskoeManager.apk",
+  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/LyudskoeManager.apk",
+  "patchRevision": "2026.11.4-r2",
+  "lyudAssetName": "lyudskoe-patch-2026.11.4.lyud",
+  "lyudDownloadUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/lyudskoe-patch-2026.11.4.lyud",
+  "lyudSizeBytes": 12926071,
+  "changelog": "• Автопроверка обновлений самого ЛЮДСКОЕ Manager и релизов при запуске (GitHub API + резервный version.json без лимитов)\n• Автоматический запрос разрешения на установку APK при самообновлении\n• Фикс вылетов на старых версиях 2024.x + «Совместимый режим (2024 / старый UI)»\n• Поддержка любой версии Яндекс Музыки (универсальный dexlib2 + точный .lyud для 2026.11.4)"
+}

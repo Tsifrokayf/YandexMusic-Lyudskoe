@@ -2,7 +2,9 @@ package ru.tsifrokayf.lyudskoe.manager.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -43,15 +45,18 @@ data class ManagerUiState(
     val errorMessage: String? = null,
     val successMessage: String? = null,
     val pendingInstallSet: PreparedInstallSet? = null,
-    val showUninstallDialog: Boolean = false
+    val showUninstallDialog: Boolean = false,
+    val showManagerUpdateDialog: Boolean = false
 ) {
     val hasManagerUpdate: Boolean
         get() = release != null &&
             release.managerApkUrl != null &&
-            release.remoteManagerVersionCode > BuildConfig.VERSION_CODE
+            (release.remoteManagerVersionCode > BuildConfig.VERSION_CODE ||
+                PatchRepository.compareSemVer(release.remoteManagerVersionName, BuildConfig.VERSION_NAME) > 0)
 
     val hasPatchUpdate: Boolean
         get() = release != null &&
+            release.downloadUrl.isNotBlank() &&
             installed.status == InstalledStatus.PATCHED_BY_MANAGER &&
             (installedPatchRevision == null || installedPatchRevision != release.patchRevision)
 }
@@ -67,6 +72,8 @@ class MainActivity : ComponentActivity() {
     private val uiState = mutableStateOf(ManagerUiState())
     private var pendingPatchRevisionToSave: String? = null
     private var activeInstallIsSelfUpdate: Boolean = false
+    private var lastAutoCheckMs: Long = 0L
+    private var autoUpdateDialogShownOnce: Boolean = false
 
     private val pickApkLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -131,7 +138,13 @@ class MainActivity : ComponentActivity() {
             ManagerScreen(
                 state = uiState.value,
                 onCheckUpdates = { refreshAll(userInitiated = true) },
-                onUpdateManager = { startManagerSelfUpdate() },
+                onUpdateManager = {
+                    uiState.value = uiState.value.copy(showManagerUpdateDialog = false)
+                    startManagerSelfUpdate()
+                },
+                onDismissManagerUpdateDialog = {
+                    uiState.value = uiState.value.copy(showManagerUpdateDialog = false)
+                },
                 onToggleSafeMode = { enabled ->
                     uiState.value = uiState.value.copy(safeModeUniversal = enabled)
                 },
@@ -184,6 +197,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch { refreshInstalledStatus() }
+        val now = System.currentTimeMillis()
+        if (!uiState.value.isPatching && !uiState.value.isUpdatingManager && now - lastAutoCheckMs > 10 * 60_000L) {
+            refreshAll(userInitiated = false)
+        }
     }
 
     private fun observeInstallEvents() {
@@ -245,6 +262,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshAll(userInitiated: Boolean) {
+        lastAutoCheckMs = System.currentTimeMillis()
         lifecycleScope.launch {
             refreshInstalledStatus()
             uiState.value = uiState.value.copy(
@@ -260,12 +278,16 @@ class MainActivity : ComponentActivity() {
                         releaseLoading = false,
                         releaseError = null
                     )
+                    val s = uiState.value
+                    if (s.hasManagerUpdate && (userInitiated || !autoUpdateDialogShownOnce)) {
+                        autoUpdateDialogShownOnce = true
+                        uiState.value = uiState.value.copy(showManagerUpdateDialog = true)
+                    }
                     if (userInitiated) {
-                        val s = uiState.value
                         val msg = when {
                             s.hasManagerUpdate -> "Найдено обновление менеджера v${rel.remoteManagerVersionName ?: rel.remoteManagerVersionCode}!"
                             s.hasPatchUpdate -> "Доступно обновление патча ЛЮДСКОЕ (${rel.patchRevision})!"
-                            else -> "Проверено на GitHub: установлены актуальные версии."
+                            else -> "Проверено на GitHub: менеджер v${BuildConfig.VERSION_NAME} и релиз ${rel.tagName} актуальны."
                         }
                         uiState.value = uiState.value.copy(successMessage = msg)
                     }
@@ -290,9 +312,25 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private fun ensureCanInstallPackages(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName")
+            )
+            runCatching { startActivity(intent) }
+            uiState.value = uiState.value.copy(
+                errorMessage = "Разрешите «Установку неизвестных приложений» для ЛЮДСКОЕ Manager в открывшихся настройках, затем нажмите кнопку снова."
+            )
+            return false
+        }
+        return true
+    }
+
     private fun startManagerSelfUpdate() {
         val rel = uiState.value.release ?: return
         if (uiState.value.isUpdatingManager || uiState.value.isPatching) return
+        if (!ensureCanInstallPackages()) return
 
         lifecycleScope.launch {
             uiState.value = uiState.value.copy(
@@ -450,6 +488,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun commitPreparedInstall(prepared: PreparedInstallSet) {
+        if (!ensureCanInstallPackages()) {
+            uiState.value = uiState.value.copy(isPatching = false)
+            return
+        }
         try {
             activeInstallIsSelfUpdate = false
             updateStep("install", running = true, done = false, error = false, detail = "Передача ${prepared.signedApks.size} APK в Android PackageInstaller...")
