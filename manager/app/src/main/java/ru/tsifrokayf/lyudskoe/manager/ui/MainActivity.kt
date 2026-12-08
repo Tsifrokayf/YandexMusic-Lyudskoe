@@ -150,12 +150,16 @@ class MainActivity : ComponentActivity() {
                 },
                 onPatchInstalled = {
                     val s = uiState.value
-                    val src = if (s.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ||
-                        s.installed.status == InstalledStatus.OFFICIAL_ANY_VERSION
-                    ) {
-                        LyudskoePatcher.SourceInput.InstalledApp(s.installed)
-                    } else {
-                        LyudskoePatcher.SourceInput.CachedOfficialBackup
+                    val src = when {
+                        s.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ||
+                            s.installed.status == InstalledStatus.OFFICIAL_ANY_VERSION ->
+                            LyudskoePatcher.SourceInput.InstalledApp(s.installed)
+                        s.hasCachedOfficialBackup ->
+                            LyudskoePatcher.SourceInput.CachedOfficialBackup
+                        s.installed.status == InstalledStatus.PATCHED_BY_MANAGER ->
+                            LyudskoePatcher.SourceInput.AlreadyPatchedInPlace(s.installed)
+                        else ->
+                            LyudskoePatcher.SourceInput.CachedOfficialBackup
                     }
                     startPatchFlow(src)
                 },
@@ -403,6 +407,7 @@ class MainActivity : ComponentActivity() {
             try {
                 val isKnownNonDeltaInstalled = source is LyudskoePatcher.SourceInput.InstalledApp &&
                     source.info.status == InstalledStatus.OFFICIAL_ANY_VERSION
+                val isInPlaceRefresh = source is LyudskoePatcher.SourceInput.AlreadyPatchedInPlace
 
                 val lyudFile: File? = when {
                     uiState.value.localLyudFile != null -> {
@@ -410,6 +415,17 @@ class MainActivity : ComponentActivity() {
                         pendingPatchRevisionToSave = "local_${f.length()}"
                         updateStep("download", running = false, done = true, error = false, detail = f.name)
                         f
+                    }
+                    isInPlaceRefresh -> {
+                        pendingPatchRevisionToSave = uiState.value.release?.patchRevision ?: "in_place_${BuildConfig.VERSION_NAME}"
+                        updateStep(
+                            "download",
+                            running = false,
+                            done = true,
+                            error = false,
+                            detail = "Обновление поверх установленной ЛЮДСКОЕ (иконка + база + рантайм)"
+                        )
+                        null
                     }
                     isKnownNonDeltaInstalled -> {
                         pendingPatchRevisionToSave = "universal_${BuildConfig.VERSION_NAME}"

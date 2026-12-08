@@ -247,6 +247,7 @@ fun ManagerScreen(
                 ) {
                     val canPatchDirectly = state.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ||
                         state.installed.status == InstalledStatus.OFFICIAL_ANY_VERSION ||
+                        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER ||
                         state.hasCachedOfficialBackup
 
                     val primaryText = when {
@@ -260,8 +261,10 @@ fun ManagerScreen(
                             "Пересобрать ЛЮДСКОЕ из кэша"
                         state.hasCachedOfficialBackup ->
                             "Установить ЛЮДСКОЕ из кэша"
+                        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER && state.hasPatchUpdate ->
+                            "Обновить установленную ЛЮДСКОЕ"
                         state.installed.status == InstalledStatus.PATCHED_BY_MANAGER ->
-                            "Обновить (выберите любой .apks / .apk ниже)"
+                            "Обновить иконку и базу поверх ЛЮДСКОЕ"
                         else ->
                             "Установите любую Яндекс Музыку или выберите .apks"
                     }

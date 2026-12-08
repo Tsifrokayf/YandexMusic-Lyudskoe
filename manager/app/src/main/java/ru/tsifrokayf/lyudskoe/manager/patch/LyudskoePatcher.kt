@@ -38,6 +38,7 @@ class LyudskoePatcher(
         data class InstalledApp(val info: InstalledMusicInfo) : SourceInput()
         data class UserSelectedFile(val uri: Uri, val displayName: String) : SourceInput()
         data object CachedOfficialBackup : SourceInput()
+        data class AlreadyPatchedInPlace(val info: InstalledMusicInfo) : SourceInput()
     }
 
     data class ExtractedSource(
@@ -112,56 +113,69 @@ class LyudskoePatcher(
             "base.apk (${formatMb(extracted.baseApk.length())}) + ${extracted.splitApks.size} сплитов"
         )
 
-        // 3. Check SHA-256 -> choose Exact Delta (.lyud) OR Universal Bytecode Patcher (ANY version!)
+        // 3. Check SHA-256 -> choose Exact Delta (.lyud), In-Place Refresh, OR Universal Bytecode Patcher
         onStepUpdate("verify", true, false, false, "Определение версии base.apk (SHA-256)...")
         val actualSha = detector.sha256File(extracted.baseApk)
-        val useExactDelta = manifest != null && lyudFile != null &&
+        val isInPlaceRefresh = source is SourceInput.AlreadyPatchedInPlace
+        val useExactDelta = !isInPlaceRefresh && manifest != null && lyudFile != null &&
             actualSha.equals(manifest.baseApkSha256, ignoreCase = true)
 
-        if (useExactDelta) {
-            onStepUpdate("verify", false, true, false, "Точное совпадение ${manifest!!.targetVersionName} — быстрый дельта-патч (.lyud)")
-        } else {
-            onStepUpdate("verify", false, true, false, "Другая версия (${actualSha.take(10)}…) — включён универсальный патчер (dexlib2)")
+        when {
+            isInPlaceRefresh ->
+                onStepUpdate("verify", false, true, false, "Обновление поверх установленной ЛЮДСКОЕ (иконка + база + рантайм)")
+            useExactDelta ->
+                onStepUpdate("verify", false, true, false, "Точное совпадение ${manifest!!.targetVersionName} — быстрый дельта-патч (.lyud)")
+            else ->
+                onStepUpdate("verify", false, true, false, "Другая версия (${actualSha.take(10)}…) — включён универсальный патчер (dexlib2)")
         }
 
         // Save official base + splits locally for seamless 1-tap future patch updates
-        if (source !is SourceInput.CachedOfficialBackup) {
+        if (source !is SourceInput.CachedOfficialBackup && source !is SourceInput.AlreadyPatchedInPlace) {
             saveOfficialBackup(extracted)
         }
 
-        // 4. Patch base.apk (Exact Delta OR Universal Bytecode Patcher)
+        // 4. Patch base.apk (Exact Delta, In-Place Refresh, OR Universal Bytecode Patcher)
         val unsignedBase = File(workDir, "patched_base_unsigned.apk")
-        if (useExactDelta) {
-            onStepUpdate("patch", true, false, false, "Применение бинарных патчей (zstd)...")
-            applyBinaryPatch(extracted.baseApk, lyudFile!!, manifest!!, unsignedBase) { idx, total, name ->
-                onStepUpdate("patch", true, false, false, "Патч $idx/$total: $name")
+        when {
+            isInPlaceRefresh -> {
+                onStepUpdate("patch", true, false, false, "Обновление иконки, базы треков и ресурсов...")
+                val uniAssets = loadUniversalAssets(lyudFile)
+                val summary = refreshAlreadyPatchedBaseApk(extracted.baseApk, unsignedBase, uniAssets)
+                onStepUpdate("patch", false, true, false, summary)
             }
-            onStepUpdate(
-                "patch",
-                false,
-                true,
-                false,
-                "Точный патч собран (${formatMb(unsignedBase.length())}, 16 КБ)"
-            )
-        } else {
-            onStepUpdate("patch", true, false, false, if (safeModeOnly) "Запуск универсального патчера (совместимый режим)..." else "Запуск универсального патчера байткода...")
-            val uniAssets = loadUniversalAssets(lyudFile)
-            val report = UniversalYandexPatcher.patchAnyBaseApk(
-                inputBaseApk = extracted.baseApk,
-                outputUnsignedApk = unsignedBase,
-                assets = uniAssets,
-                safeModeOnly = safeModeOnly
-            ) { msg ->
-                onStepUpdate("patch", true, false, false, msg)
+            useExactDelta -> {
+                onStepUpdate("patch", true, false, false, "Применение бинарных патчей (zstd)...")
+                applyBinaryPatch(extracted.baseApk, lyudFile!!, manifest!!, unsignedBase) { idx, total, name ->
+                    onStepUpdate("patch", true, false, false, "Патч $idx/$total: $name")
+                }
+                onStepUpdate(
+                    "patch",
+                    false,
+                    true,
+                    false,
+                    "Точный патч собран (${formatMb(unsignedBase.length())}, 16 КБ)"
+                )
             }
-            val hooksSummary = report.matchedHooks.joinToString(", ") { it.substringBefore(" (") }
-            onStepUpdate(
-                "patch",
-                false,
-                true,
-                false,
-                "Хуки (${report.matchedHooks.size}): $hooksSummary"
-            )
+            else -> {
+                onStepUpdate("patch", true, false, false, if (safeModeOnly) "Запуск универсального патчера (совместимый режим)..." else "Запуск универсального патчера байткода...")
+                val uniAssets = loadUniversalAssets(lyudFile)
+                val report = UniversalYandexPatcher.patchAnyBaseApk(
+                    inputBaseApk = extracted.baseApk,
+                    outputUnsignedApk = unsignedBase,
+                    assets = uniAssets,
+                    safeModeOnly = safeModeOnly
+                ) { msg ->
+                    onStepUpdate("patch", true, false, false, msg)
+                }
+                val hooksSummary = report.matchedHooks.joinToString(", ") { it.substringBefore(" (") }
+                onStepUpdate(
+                    "patch",
+                    false,
+                    true,
+                    false,
+                    "Хуки (${report.matchedHooks.size}): $hooksSummary"
+                )
+            }
         }
 
         // 5. Sign patched base.apk + re-sign all split APKs with persistent local keystore
@@ -246,6 +260,127 @@ class LyudskoePatcher(
         )
     }
 
+    /**
+     * In-place refresher for an already-patched ru.yandex.music APK (e.g. patched with Manager v1.0.0
+     * before official_cache existed): updates launcher icons (arsc + png + mipmaps + adaptive XML),
+     * refreshes bundled track catalog/covers, and updates UnCensoredManager/UniversalBridge in the
+     * runtime DEX if present, without duplicating existing bytecode hooks or requiring reinstall.
+     */
+    private fun refreshAlreadyPatchedBaseApk(
+        installedBase: File,
+        outUnsignedBase: File,
+        assets: UniversalYandexPatcher.UniversalAssets
+    ): String {
+        val opcodes = com.android.tools.smali.dexlib2.Opcodes.forApi(30)
+        var iconsUpdated = 0
+        var runtimeUpdated = false
+
+        ZipFile(installedBase).use { zf ->
+            val origArsc = zf.getInputStream(zf.getEntry("resources.arsc")).use { it.readBytes() }
+            val (patchedArsc, replacedFgPaths) = BinaryXmlResourcePatcher.patchResourcesArsc(origArsc)
+
+            val fgTargets = LinkedHashSet<String>(replacedFgPaths)
+            val entriesSeq = zf.entries().asSequence().map { it.name }.toList()
+            for (name in entriesSeq) {
+                if (name.startsWith("res/") && name.endsWith("/ic_launcher_foreground.png")) {
+                    fgTargets.add(name)
+                }
+            }
+
+            // Detect if the last classesN.dex contains our runtime classes (Universal mode)
+            val dexNames = entriesSeq
+                .filter { it.matches(Regex("classes\\d*\\.dex")) }
+                .sortedWith(compareBy<String> { if (it == "classes.dex") 1 else it.removePrefix("classes").removeSuffix(".dex").toIntOrNull() ?: 999 })
+                .toList()
+            val lastDexName = dexNames.lastOrNull()
+            val hasUniversalProps = zf.getEntry("assets/lyudskoe_universal.properties") != null
+
+            val skipNames = HashSet<String>().apply {
+                add("resources.arsc")
+                addAll(fgTargets)
+                for (fg in replacedFgPaths) add(fg.removeSuffix(".png") + ".xml")
+                for (k in assets.assetsToBundle.keys) add("assets/$k")
+                if (hasUniversalProps && lastDexName != null) add(lastDexName)
+            }
+
+            AlignedApkWriter(outUnsignedBase).use { writer ->
+                val entries = zf.entries()
+                while (entries.hasMoreElements()) {
+                    val e = entries.nextElement()
+                    if (e.isDirectory || AlignedApkWriter.isSignatureEntry(e.name)) continue
+                    if (e.name in skipNames) continue
+
+                    // Replace launcher mipmaps
+                    val mipmapKey = matchMipmapKey(e.name)
+                    if (mipmapKey != null && mipmapKey in assets.mipmapWebps) {
+                        writer.writeEntry(e.name, assets.mipmapWebps[mipmapKey]!!, storeUncompressed = true)
+                        iconsUpdated++
+                        continue
+                    }
+
+                    // Strip <monochrome> from adaptive icon XMLs
+                    if (e.name.startsWith("res/mipmap-anydpi") && e.name.endsWith(".xml") && e.name.contains("ic_launcher")) {
+                        val origXml = zf.getInputStream(e).use { it.readBytes() }
+                        val cleaned = BinaryXmlResourcePatcher.stripMonochromeFromAdaptiveIcon(origXml)
+                        writer.writeEntry(e.name, cleaned, storeUncompressed = false)
+                        iconsUpdated++
+                        continue
+                    }
+
+                    val bytes = zf.getInputStream(e).use { it.readBytes() }
+                    writer.writeEntry(e.name, bytes, storeUncompressed = (e.method == ZipEntry.STORED))
+                }
+
+                // Write updated resources.arsc + launcher foreground PNG(s)
+                writer.writeEntry("resources.arsc", patchedArsc, storeUncompressed = true)
+                for (fgPath in fgTargets) {
+                    writer.writeEntry(fgPath, assets.launcherFgPng, storeUncompressed = true)
+                    iconsUpdated++
+                }
+
+                // Refresh bundled track DB & covers
+                for ((name, bytes) in assets.assetsToBundle) {
+                    val store = name.endsWith(".jpg") || name.endsWith(".png")
+                    writer.writeEntry("assets/$name", bytes, storeUncompressed = store)
+                }
+
+                // Refresh runtime classes in last DEX if Universal Mode APK
+                if (hasUniversalProps && lastDexName != null) {
+                    val origLastDex = zf.getInputStream(zf.getEntry(lastDexName)).use { it.readBytes() }
+                    val existingDex = com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile(opcodes, origLastDex)
+                    val newRuntimeDex = com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile(opcodes, assets.runtimeDex)
+                    val runtimeTypes = newRuntimeDex.classes.map { it.type }.toSet()
+
+                    val pool = com.android.tools.smali.dexlib2.writer.pool.DexPool(opcodes)
+                    for (cls in newRuntimeDex.classes) {
+                        pool.internClass(cls)
+                    }
+                    for (cls in existingDex.classes) {
+                        if (cls.type !in runtimeTypes) {
+                            pool.internClass(cls)
+                        }
+                    }
+                    val mem = com.android.tools.smali.dexlib2.writer.io.MemoryDataStore()
+                    pool.writeTo(mem)
+                    writer.writeEntry(lastDexName, mem.data.copyOf(mem.size), storeUncompressed = false)
+                    runtimeUpdated = true
+                }
+            }
+        }
+        val extra = if (runtimeUpdated) " + рантайм" else ""
+        return "Обновлено поверх: иконки ($iconsUpdated), база треков$extra (${formatMb(outUnsignedBase.length())})"
+    }
+
+    private fun matchMipmapKey(entryName: String): String? {
+        if (!entryName.startsWith("res/mipmap-")) return null
+        val isRound = entryName.endsWith("/ic_launcher_round.webp")
+        val isNormal = entryName.endsWith("/ic_launcher.webp")
+        if (!isRound && !isNormal) return null
+        val densities = listOf("xxxhdpi", "xxhdpi", "xhdpi", "hdpi", "mdpi")
+        val density = densities.firstOrNull { entryName.contains("mipmap-$it") } ?: return null
+        return if (isRound) "${density}_round" else density
+    }
+
     private fun extractSource(source: SourceInput): ExtractedSource {
         val srcDir = File(workDir, "src").apply { mkdirs() }
         return when (source) {
@@ -264,6 +399,20 @@ class LyudskoePatcher(
                         f.copyTo(dst, overwrite = true)
                         dst
                     }
+                ExtractedSource(baseCopy, splits)
+            }
+            is SourceInput.AlreadyPatchedInPlace -> {
+                val baseSrc = source.info.baseApkPath?.let { File(it) }
+                    ?: throw IllegalStateException("Путь к установленной ЛЮДСКОЕ не найден")
+                val baseCopy = File(srcDir, "base.apk")
+                baseSrc.copyTo(baseCopy, overwrite = true)
+
+                val splits = source.info.splitApkPaths.mapIndexed { idx, path ->
+                    val f = File(path)
+                    val dst = File(srcDir, f.name.ifBlank { "split_$idx.apk" })
+                    f.copyTo(dst, overwrite = true)
+                    dst
+                }
                 ExtractedSource(baseCopy, splits)
             }
             is SourceInput.InstalledApp -> {
