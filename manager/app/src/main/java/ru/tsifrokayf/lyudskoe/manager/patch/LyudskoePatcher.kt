@@ -134,18 +134,20 @@ class LyudskoePatcher(
             saveOfficialBackup(extracted)
         }
 
+        val uniAssetsForSplits = loadUniversalAssets(lyudFile)
+        val hasAbiSplit = extracted.splitApks.any { detectSplitAbi(it) != null }
+
         // 4. Patch base.apk (Exact Delta, In-Place Refresh, OR Universal Bytecode Patcher)
         val unsignedBase = File(workDir, "patched_base_unsigned.apk")
         when {
             isInPlaceRefresh -> {
-                onStepUpdate("patch", true, false, false, "Обновление иконки, базы треков и ресурсов...")
-                val uniAssets = loadUniversalAssets(lyudFile)
-                val summary = refreshAlreadyPatchedBaseApk(extracted.baseApk, unsignedBase, uniAssets)
+                onStepUpdate("patch", true, false, false, "Обновление иконки, базы треков и Hi-Res рантайма...")
+                val summary = refreshAlreadyPatchedBaseApk(extracted.baseApk, unsignedBase, uniAssetsForSplits, skipNativeLibsInBase = hasAbiSplit)
                 onStepUpdate("patch", false, true, false, summary)
             }
             useExactDelta -> {
                 onStepUpdate("patch", true, false, false, "Применение бинарных патчей (zstd)...")
-                applyBinaryPatch(extracted.baseApk, lyudFile!!, manifest!!, unsignedBase) { idx, total, name ->
+                applyBinaryPatch(extracted.baseApk, lyudFile!!, manifest!!, unsignedBase, skipNativeLibsInBase = hasAbiSplit) { idx, total, name ->
                     onStepUpdate("patch", true, false, false, "Патч $idx/$total: $name")
                 }
                 onStepUpdate(
@@ -158,11 +160,10 @@ class LyudskoePatcher(
             }
             else -> {
                 onStepUpdate("patch", true, false, false, if (safeModeOnly) "Запуск универсального патчера (совместимый режим)..." else "Запуск универсального патчера байткода...")
-                val uniAssets = loadUniversalAssets(lyudFile)
                 val report = UniversalYandexPatcher.patchAnyBaseApk(
                     inputBaseApk = extracted.baseApk,
                     outputUnsignedApk = unsignedBase,
-                    assets = uniAssets,
+                    assets = uniAssetsForSplits,
                     safeModeOnly = safeModeOnly
                 ) { msg ->
                     onStepUpdate("patch", true, false, false, msg)
@@ -190,7 +191,7 @@ class LyudskoePatcher(
         for ((idx, splitFile) in extracted.splitApks.withIndex()) {
             onStepUpdate("sign", true, false, false, "Подпись сплита ${idx + 1}/${extracted.splitApks.size}: ${splitFile.name}")
             val cleanedSplit = File(workDir, "clean_${splitFile.name}")
-            repackAndAlignSplit(splitFile, cleanedSplit)
+            repackAndAlignSplit(splitFile, cleanedSplit, uniAssetsForSplits.nativeLibsToBundle)
             val signedSplit = File(outputDir, splitFile.name)
             signApk(cleanedSplit, signedSplit, identity)
             signedApks.add(signedSplit)
@@ -238,7 +239,15 @@ class LyudskoePatcher(
             assetsMap[name] = am.open("universal/$name").use { it.readBytes() }
         }
 
-        // If a newer .lyud bundle was downloaded, prefer its fresher track database assets!
+        val nativeLibs = LinkedHashMap<String, ByteArray>()
+        for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")) {
+            val relPath = "lib/$abi/liblyudskoe_hires.so"
+            runCatching {
+                nativeLibs[relPath] = am.open("universal/$relPath").use { it.readBytes() }
+            }
+        }
+
+        // If a newer .lyud bundle was downloaded, prefer its fresher track database & native Hi-Res libs!
         if (lyudFile != null && lyudFile.exists()) {
             runCatching {
                 ZipFile(lyudFile).use { zf ->
@@ -246,6 +255,13 @@ class LyudskoePatcher(
                         val e = zf.getEntry("add/assets/$name")
                         if (e != null) {
                             assetsMap[name] = zf.getInputStream(e).use { it.readBytes() }
+                        }
+                    }
+                    for (abi in listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")) {
+                        val relPath = "lib/$abi/liblyudskoe_hires.so"
+                        val e = zf.getEntry("add/$relPath")
+                        if (e != null) {
+                            nativeLibs[relPath] = zf.getInputStream(e).use { it.readBytes() }
                         }
                     }
                 }
@@ -256,20 +272,22 @@ class LyudskoePatcher(
             runtimeDex = runtimeDex,
             assetsToBundle = assetsMap,
             launcherFgPng = launcherFgPng,
-            mipmapWebps = mipmaps
+            mipmapWebps = mipmaps,
+            nativeLibsToBundle = nativeLibs
         )
     }
 
     /**
      * In-place refresher for an already-patched ru.yandex.music APK (e.g. patched with Manager v1.0.0
      * before official_cache existed): updates launcher icons (arsc + png + mipmaps + adaptive XML),
-     * refreshes bundled track catalog/covers, and updates UnCensoredManager/UniversalBridge in the
-     * runtime DEX if present, without duplicating existing bytecode hooks or requiring reinstall.
+     * refreshes bundled track catalog/covers, refreshes native Hi-Res libs, and updates runtime DEX
+     * if present, without duplicating existing bytecode hooks or requiring reinstall.
      */
     private fun refreshAlreadyPatchedBaseApk(
         installedBase: File,
         outUnsignedBase: File,
-        assets: UniversalYandexPatcher.UniversalAssets
+        assets: UniversalYandexPatcher.UniversalAssets,
+        skipNativeLibsInBase: Boolean = false
     ): String {
         val opcodes = com.android.tools.smali.dexlib2.Opcodes.forApi(30)
         var iconsUpdated = 0
@@ -300,8 +318,13 @@ class LyudskoePatcher(
                 addAll(fgTargets)
                 for (fg in replacedFgPaths) add(fg.removeSuffix(".png") + ".xml")
                 for (k in assets.assetsToBundle.keys) add("assets/$k")
+                for (libPath in assets.nativeLibsToBundle.keys) add(libPath)
                 if (hasUniversalProps && lastDexName != null) add(lastDexName)
             }
+            val existingBaseAbis = entriesSeq
+                .filter { it.startsWith("lib/") && it.count { c -> c == '/' } >= 2 }
+                .map { it.substringAfter("lib/").substringBefore("/") }
+                .toSet()
 
             AlignedApkWriter(outUnsignedBase).use { writer ->
                 val entries = zf.entries()
@@ -342,6 +365,16 @@ class LyudskoePatcher(
                 for ((name, bytes) in assets.assetsToBundle) {
                     val store = name.endsWith(".jpg") || name.endsWith(".png")
                     writer.writeEntry("assets/$name", bytes, storeUncompressed = store)
+                }
+
+                // Refresh native Hi-Res DIRECT libs in monolithic base.apk
+                if (!skipNativeLibsInBase && existingBaseAbis.isNotEmpty()) {
+                    for ((libPath, bytes) in assets.nativeLibsToBundle) {
+                        val abi = libPath.substringAfter("lib/").substringBefore("/")
+                        if (abi in existingBaseAbis) {
+                            writer.writeEntry(libPath, bytes, storeUncompressed = true)
+                        }
+                    }
                 }
 
                 // Refresh runtime classes in last DEX if Universal Mode APK
@@ -539,6 +572,7 @@ class LyudskoePatcher(
         lyudFile: File,
         manifest: PatchManifest,
         outUnsignedBase: File,
+        skipNativeLibsInBase: Boolean = false,
         onEntryProgress: (idx: Int, total: Int, entryName: String) -> Unit
     ) {
         val deltaNames = manifest.deltas.map { it.entry }.toSet()
@@ -603,8 +637,11 @@ class LyudskoePatcher(
                         writer.writeEntry(d.entry, patchedBytes, d.store)
                     }
 
-                    // 3. Add original ЛЮДСКОЕ assets & icons
+                    // 3. Add original ЛЮДСКОЕ assets, icons, and (when monolithic) native Hi-Res libs
                     for (a in manifest.adds) {
+                        if (skipNativeLibsInBase && a.entry.startsWith("lib/") && a.entry.endsWith(".so")) {
+                            continue
+                        }
                         val srcEntry = patchZip.getEntry(a.source)
                             ?: throw IllegalStateException("В .lyud не найден ресурс ${a.source}")
                         val blob = patchZip.getInputStream(srcEntry).use { it.readBytes() }
@@ -619,15 +656,39 @@ class LyudskoePatcher(
         }
     }
 
-    private fun repackAndAlignSplit(inputSplit: File, outputSplit: File) {
+    private fun detectSplitAbi(splitFile: File): String? {
+        return runCatching {
+            ZipFile(splitFile).use { zf ->
+                zf.entries().asSequence()
+                    .map { it.name }
+                    .firstOrNull { it.startsWith("lib/") && it.endsWith(".so") && it.count { c -> c == '/' } >= 2 }
+                    ?.substringAfter("lib/")
+                    ?.substringBefore("/")
+            }
+        }.getOrNull()
+    }
+
+    private fun repackAndAlignSplit(
+        inputSplit: File,
+        outputSplit: File,
+        nativeLibsToBundle: Map<String, ByteArray> = emptyMap()
+    ) {
+        val splitAbi = detectSplitAbi(inputSplit)
+        val extraLibPath = if (splitAbi != null) "lib/$splitAbi/liblyudskoe_hires.so" else null
+        val extraLibBytes = if (extraLibPath != null) nativeLibsToBundle[extraLibPath] else null
+
         ZipFile(inputSplit).use { zf ->
             AlignedApkWriter(outputSplit).use { writer ->
                 val entries = zf.entries()
                 while (entries.hasMoreElements()) {
                     val e = entries.nextElement()
                     if (e.isDirectory || AlignedApkWriter.isSignatureEntry(e.name)) continue
+                    if (extraLibPath != null && e.name == extraLibPath) continue
                     val bytes = zf.getInputStream(e).use { it.readBytes() }
                     writer.writeEntry(e.name, bytes, e.method == ZipEntry.STORED)
+                }
+                if (extraLibPath != null && extraLibBytes != null) {
+                    writer.writeEntry(extraLibPath, extraLibBytes, storeUncompressed = true)
                 }
             }
         }

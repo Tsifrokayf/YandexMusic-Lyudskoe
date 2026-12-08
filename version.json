@@ -1,13 +1,13 @@
 {
-  "managerVersionCode": 6,
-  "managerVersionName": "2.2.1",
+  "managerVersionCode": 7,
+  "managerVersionName": "2.3.0",
   "releaseTag": "v2026.11.4",
-  "releaseName": "ЛЮДСКОЕ Manager v2.2.1 + патч 2026.11.4",
+  "releaseName": "ЛЮДСКОЕ Manager v2.3.0 + патч 2026.11.4 (Hi-Res DIRECT)",
   "managerApkName": "LyudskoeManager.apk",
   "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/LyudskoeManager.apk",
-  "patchRevision": "2026.11.4-r2",
+  "patchRevision": "2026.11.4-r3",
   "lyudAssetName": "lyudskoe-patch-2026.11.4.lyud",
   "lyudDownloadUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/lyudskoe-patch-2026.11.4.lyud",
-  "lyudSizeBytes": 12926071,
-  "changelog": "• Обновление поверх уже установленной пропатченной ЛЮДСКОЕ (даже без кэша оригинала, без удаления и без потери входа/лайков — обновляет иконку, базу треков и рантайм)\n• Автопроверка обновлений самого ЛЮДСКОЕ Manager и релизов при запуске (GitHub API + резервный version.json без лимитов)\n• Фикс вылетов на старых версиях 2024.x + «Совместимый режим (2024 / старый UI)»\n• Поддержка любой версии Яндекс Музыки (универсальный dexlib2 + точный .lyud для 2026.11.4)"
+  "lyudSizeBytes": 13403911,
+  "changelog": "• Нативный Hi-Res DIRECT вывод (liblyudskoe_hires.so, AUDIO_OUTPUT_FLAG_DIRECT — до 384 кГц / 24-32 bit / Float64 DSP, обход 48 кГц микшера AudioFlinger)\n• Новое меню «Звук и Hi-Res» в нативном дизайне Яндекс Музыки (нижняя шторка, чипы выходов, карточка тракта) + аккуратный бейдж качества прямо в плеере\n• Умная упаковка 16-КБ .so библиотек в base.apk и ABI-сплиты (arm64-v8a / armeabi-v7a / x86_64 / x86) для точного .lyud, универсального режима и обновления поверх\n• Поддержка Lossless FLAC (Каталог v2) и автообновление базы треков"
 }

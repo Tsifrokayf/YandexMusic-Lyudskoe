@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lyudskoe-api"
+version = "1.0.0"
+description = "Zero-dependency Lossless Yandex Music API SDK & HTTP Server (/resources/v2/file-info + multi-quality ЛЮДСКОЕ catalog)"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Tsifrokayf" }]
+dependencies = []
+
+[project.scripts]
+lyudskoe-api = "lyudskoe_api.__main__:main"

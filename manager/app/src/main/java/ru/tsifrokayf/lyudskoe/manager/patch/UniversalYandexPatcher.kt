@@ -61,7 +61,8 @@ object UniversalYandexPatcher {
         val runtimeDex: ByteArray,
         val assetsToBundle: Map<String, ByteArray>,
         val launcherFgPng: ByteArray,
-        val mipmapWebps: Map<String, ByteArray> // density -> bytes ("mdpi", "mdpi_round", ...)
+        val mipmapWebps: Map<String, ByteArray>, // density -> bytes ("mdpi", "mdpi_round", ...)
+        val nativeLibsToBundle: Map<String, ByteArray> = emptyMap() // "lib/arm64-v8a/liblyudskoe_hires.so" -> bytes
     )
 
     data class PatchReport(
@@ -167,7 +168,15 @@ object UniversalYandexPatcher {
                     addAll(launcherFgPaths)
                     add("assets/lyudskoe_universal.properties")
                     for (k in assets.assetsToBundle.keys) add("assets/$k")
+                    for (libPath in assets.nativeLibsToBundle.keys) add(libPath)
                 }
+
+                // Detect existing ABIs in base.apk (empty if ABI lives in split_config.<abi>.apk)
+                val existingBaseAbis = baseZip.entries().asSequence()
+                    .map { it.name }
+                    .filter { it.startsWith("lib/") && it.count { c -> c == '/' } >= 2 }
+                    .map { it.substringAfter("lib/").substringBefore("/") }
+                    .toSet()
 
                 val entries = baseZip.entries()
                 while (entries.hasMoreElements()) {
@@ -283,6 +292,16 @@ object UniversalYandexPatcher {
                 for ((name, bytes) in assets.assetsToBundle) {
                     val store = name.endsWith(".jpg") || name.endsWith(".png")
                     writer.writeEntry("assets/$name", bytes, storeUncompressed = store)
+                }
+
+                // Bundle native Hi-Res DIRECT libraries into monolithic base.apk (for split APKs, LyudskoePatcher injects into the ABI split)
+                if (existingBaseAbis.isNotEmpty()) {
+                    for ((libPath, bytes) in assets.nativeLibsToBundle) {
+                        val abi = libPath.substringAfter("lib/").substringBefore("/")
+                        if (abi in existingBaseAbis) {
+                            writer.writeEntry(libPath, bytes, storeUncompressed = true)
+                        }
+                    }
                 }
             }
         }

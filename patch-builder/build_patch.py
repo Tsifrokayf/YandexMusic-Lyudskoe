@@ -57,6 +57,10 @@ OWN_ASSET_ENTRIES = [
     "assets/uncensored_db.tsv",
     "assets/uncensored_tracks.tsv",
     "assets/uncensored_removed.txt",
+    "lib/arm64-v8a/liblyudskoe_hires.so",
+    "lib/armeabi-v7a/liblyudskoe_hires.so",
+    "lib/x86_64/liblyudskoe_hires.so",
+    "lib/x86/liblyudskoe_hires.so",
 ]
 
 # Custom ЛЮДСКОЕ launcher icon overrides (base_apk_entry -> mod_apk_entry, store_uncompressed)
@@ -493,9 +497,8 @@ def main():
         for target_entry, mod_entry, store in LAUNCHER_ICON_OVERRIDES:
             added_files[target_entry] = (zm.read(mod_entry), store)
         for asset in OWN_ASSET_ENTRIES:
-            # Keep .jpg stored uncompressed for fast Android AssetManager streaming if desired, or deflate;
-            # standard assets work both ways, store .jpg uncompressed and .tsv/.txt deflated.
-            store = asset.endswith(".jpg") or asset.endswith(".png")
+            # Store .jpg/.png/.so uncompressed (16 KB aligned by AlignedApkWriter for .so)
+            store = asset.endswith(".jpg") or asset.endswith(".png") or asset.endswith(".so")
             added_files[asset] = (zm.read(asset), store)
 
         with tempfile.TemporaryDirectory() as td:
@@ -547,12 +550,11 @@ def main():
                 "zstdWindowLog": ZSTD_WINDOW_LOG,
                 "donateUrl": "https://pay.cloudtips.ru/p/d783fec6",
                 "changelog": (
-                    "• 2 605 треков без цензуры (включая удалённые с ЯМ)\n"
-                    "• Титры / тексты песен без цензуры (LRCLIB)\n"
-                    "• Переключатель альтернативной версии в меню «•••» у трека\n"
-                    "• Локальные лайки (жёлтое сердце) + экспорт/импорт\n"
-                    "• Исправлено пропадание артиста и метки (Удалён • Локальный) при переключении трека\n"
-                    "• Автообновление базы треков каждые 6 ч и отключение AppMetrica"
+                    "• Нативный Hi-Res DIRECT вывод (AUDIO_OUTPUT_FLAG_DIRECT, до 384 кГц / 24-32 bit / Float64 DSP, обход 48 кГц микшера)\n"
+                    "• Новое меню «Звук и Hi-Res» в нативном дизайне Яндекс Музыки + бейдж качества прямо в плеере\n"
+                    "• Lossless FLAC без сжатия (Каталог v2) + 2 605 треков без цензуры\n"
+                    "• Титры / тексты песен без цензуры (LRCLIB) и локальные лайки (жёлтое сердце)\n"
+                    "• Переключатель альтернативной версии в меню «•••» у трека и отключение AppMetrica"
                 ),
                 "deltas": manifest_deltas,
                 "adds": manifest_adds,
