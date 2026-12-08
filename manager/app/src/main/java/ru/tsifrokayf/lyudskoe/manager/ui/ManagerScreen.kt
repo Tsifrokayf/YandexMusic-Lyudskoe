@@ -41,6 +41,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
@@ -85,6 +87,7 @@ fun ManagerScreen(
     state: ManagerUiState,
     onCheckUpdates: () -> Unit,
     onUpdateManager: () -> Unit,
+    onToggleSafeMode: (Boolean) -> Unit,
     onPatchInstalled: () -> Unit,
     onPickApkFile: () -> Unit,
     onPickLocalLyud: () -> Unit,
@@ -293,6 +296,40 @@ fun ManagerScreen(
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = GoldAccent)
                         Spacer(Modifier.width(8.dp))
                         Text("Выбрать .apks / .apk вручную", fontSize = 14.sp)
+                    }
+
+                    // Compatibility mode toggle for older 2024.x builds (skips UI hooks)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(BgDark.copy(alpha = 0.6f))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Совместимый режим (2024 / старый UI)",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Только аудио + титры без цензуры, без UI-хуков",
+                                fontSize = 11.sp,
+                                color = TextSecondary
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Switch(
+                            checked = state.safeModeUniversal,
+                            onCheckedChange = onToggleSafeMode,
+                            enabled = !busy,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color(0xFF141418),
+                                checkedTrackColor = GoldAccent
+                            )
+                        )
                     }
 
                     if (state.pendingInstallSet != null && !busy) {

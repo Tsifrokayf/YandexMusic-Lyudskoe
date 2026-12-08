@@ -78,6 +78,7 @@ class LyudskoePatcher(
         source: SourceInput,
         lyudFile: File?,
         installedInfo: InstalledMusicInfo,
+        safeModeOnly: Boolean = false,
         onStepUpdate: (stepId: String, running: Boolean, done: Boolean, error: Boolean, detail: String) -> Unit
     ): PreparedInstallSet = withContext(Dispatchers.IO) {
         workDir.deleteRecursively()
@@ -143,21 +144,23 @@ class LyudskoePatcher(
                 "Точный патч собран (${formatMb(unsignedBase.length())}, 16 КБ)"
             )
         } else {
-            onStepUpdate("patch", true, false, false, "Запуск универсального патчера байткода...")
+            onStepUpdate("patch", true, false, false, if (safeModeOnly) "Запуск универсального патчера (совместимый режим)..." else "Запуск универсального патчера байткода...")
             val uniAssets = loadUniversalAssets(lyudFile)
             val report = UniversalYandexPatcher.patchAnyBaseApk(
                 inputBaseApk = extracted.baseApk,
                 outputUnsignedApk = unsignedBase,
-                assets = uniAssets
+                assets = uniAssets,
+                safeModeOnly = safeModeOnly
             ) { msg ->
                 onStepUpdate("patch", true, false, false, msg)
             }
+            val hooksSummary = report.matchedHooks.joinToString(", ") { it.substringBefore(" (") }
             onStepUpdate(
                 "patch",
                 false,
                 true,
                 false,
-                "Универсальный патч: ${report.matchedHooks.size} хуков применено (${formatMb(unsignedBase.length())})"
+                "Хуки (${report.matchedHooks.size}): $hooksSummary"
             )
         }
 

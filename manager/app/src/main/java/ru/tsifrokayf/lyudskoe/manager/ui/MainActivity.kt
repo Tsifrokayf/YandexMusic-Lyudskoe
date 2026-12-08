@@ -34,6 +34,7 @@ data class ManagerUiState(
     val releaseError: String? = null,
     val installedPatchRevision: String? = null,
     val hasCachedOfficialBackup: Boolean = false,
+    val safeModeUniversal: Boolean = false,
     val isUpdatingManager: Boolean = false,
     val managerUpdateProgress: String? = null,
     val localLyudFile: File? = null,
@@ -131,6 +132,9 @@ class MainActivity : ComponentActivity() {
                 state = uiState.value,
                 onCheckUpdates = { refreshAll(userInitiated = true) },
                 onUpdateManager = { startManagerSelfUpdate() },
+                onToggleSafeMode = { enabled ->
+                    uiState.value = uiState.value.copy(safeModeUniversal = enabled)
+                },
                 onPatchInstalled = {
                     val s = uiState.value
                     val src = if (s.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ||
@@ -277,10 +281,12 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun refreshInstalledStatus() {
         val info = detector.inspectInstalled()
+        val isLegacyOldUi = info.versionName?.let { it.startsWith("2024.") || it.startsWith("2023.") } == true
         uiState.value = uiState.value.copy(
             installed = info,
             installedPatchRevision = repository.getInstalledPatchRevision(),
-            hasCachedOfficialBackup = patcher.hasCachedOfficialBackup()
+            hasCachedOfficialBackup = patcher.hasCachedOfficialBackup(),
+            safeModeUniversal = if (isLegacyOldUi) true else uiState.value.safeModeUniversal
         )
     }
 
@@ -409,6 +415,7 @@ class MainActivity : ComponentActivity() {
                     source = source,
                     lyudFile = lyudFile,
                     installedInfo = uiState.value.installed,
+                    safeModeOnly = uiState.value.safeModeUniversal,
                     onStepUpdate = { id, r, d, e, detail ->
                         runOnUiThread { updateStep(id, r, d, e, detail) }
                     }

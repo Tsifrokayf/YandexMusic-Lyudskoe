@@ -264,7 +264,7 @@ object BinaryXmlResourcePatcher {
      *  - res/drawable/ic_launcher_foreground.xml -> res/drawable/ic_launcher_foreground.png
      * Preserves all split tables and package resource IDs 100% untouched.
      */
-    fun patchResourcesArsc(origArsc: ByteArray): Pair<ByteArray, String?> {
+    fun patchResourcesArsc(origArsc: ByteArray): Pair<ByteArray, List<String>> {
         val topType = readU16(origArsc, 0)
         val topHdr = readU16(origArsc, 2)
         val pkgCount = readU32(origArsc, 8)
@@ -274,7 +274,7 @@ object BinaryXmlResourcePatcher {
         val gspSz = readU32(origArsc, gspOff + 4)
         val gpool = parseStringPool(origArsc.copyOfRange(gspOff, gspOff + gspSz))
 
-        var replacedFgPath: String? = null
+        val replacedFgPaths = LinkedHashSet<String>()
         for (i in gpool.strings.indices) {
             val s = decodePoolString(gpool, gpool.strings[i])
             if (s == "com.yandex.passport") {
@@ -282,7 +282,7 @@ object BinaryXmlResourcePatcher {
             } else if (s.startsWith("res/") && s.endsWith("/ic_launcher_foreground.xml")) {
                 val pngPath = s.removeSuffix(".xml") + ".png"
                 gpool.strings[i] = encodePoolString(gpool, pngPath)
-                replacedFgPath = pngPath
+                replacedFgPaths.add(pngPath)
             }
         }
 
@@ -297,7 +297,7 @@ object BinaryXmlResourcePatcher {
         writeU32(out, pkgCount)
         out.write(newGsp)
         out.write(tail)
-        return out.toByteArray() to replacedFgPath
+        return out.toByteArray() to replacedFgPaths.toList()
     }
 
     /**

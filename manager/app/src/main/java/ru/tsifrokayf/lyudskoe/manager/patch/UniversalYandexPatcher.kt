@@ -93,6 +93,7 @@ object UniversalYandexPatcher {
         inputBaseApk: File,
         outputUnsignedApk: File,
         assets: UniversalAssets,
+        safeModeOnly: Boolean = false,
         onProgress: (String) -> Unit
     ): PatchReport {
         val opcodes = Opcodes.forApi(30) // DEX v039 (112-byte header, 100% compatible with Android 9-16!)
@@ -130,16 +131,18 @@ object UniversalYandexPatcher {
             // Determine set of target class descriptors to rewrite & move to classes{N+1}.dex
             val targetsToRewrite = LinkedHashSet<String>().apply {
                 add("Lru/yandex/music/YMApplication;")
-                add("Lru/yandex/music/catalog/playlist/screen/PlaylistScreenActivity;")
                 discovery.trackDownloadDataClass?.let { add(it) }
                 discovery.retryCheckFailClass?.let { add(it) }
                 discovery.lyricsApiClass?.let { add(it) }
-                discovery.appMetricaClass?.let { add(it) }
-                discovery.collectionEmitClass?.let { add(it) }
-                discovery.playlistLoaderClass?.let { add(it) }
-                discovery.likesCenterClass?.let { add(it) }
-                discovery.fallbackItemClass?.let { add(it) }
                 addAll(discovery.passportStringClasses)
+                if (!safeModeOnly) {
+                    add("Lru/yandex/music/catalog/playlist/screen/PlaylistScreenActivity;")
+                    discovery.appMetricaClass?.let { add(it) }
+                    discovery.collectionEmitClass?.let { add(it) }
+                    discovery.playlistLoaderClass?.let { add(it) }
+                    discovery.likesCenterClass?.let { add(it) }
+                    discovery.fallbackItemClass?.let { add(it) }
+                }
             }
 
             // Patch AndroidManifest.xml + resources.arsc
@@ -148,7 +151,7 @@ object UniversalYandexPatcher {
             val patchedManifest = BinaryXmlResourcePatcher.patchManifest(origManifest)
 
             val origArsc = baseZip.getInputStream(baseZip.getEntry("resources.arsc")).use { it.readBytes() }
-            val (patchedArsc, launcherFgPath) = BinaryXmlResourcePatcher.patchResourcesArsc(origArsc)
+            val (patchedArsc, launcherFgPaths) = BinaryXmlResourcePatcher.patchResourcesArsc(origArsc)
 
             // PASS 2: Rewrite matched classes, drop them from original DEX, collect into new classes{N+1}.dex
             val movedPatchedClasses = mutableListOf<ClassDef>()
@@ -161,7 +164,7 @@ object UniversalYandexPatcher {
                     add("AndroidManifest.xml")
                     add("resources.arsc")
                     addAll(dexNames)
-                    launcherFgPath?.let { add(it) }
+                    addAll(launcherFgPaths)
                     add("assets/lyudskoe_universal.properties")
                     for (k in assets.assetsToBundle.keys) add("assets/$k")
                 }
@@ -195,9 +198,9 @@ object UniversalYandexPatcher {
                 writer.writeEntry("AndroidManifest.xml", patchedManifest, storeUncompressed = false)
                 writer.writeEntry("resources.arsc", patchedArsc, storeUncompressed = true)
 
-                // Write custom launcher foreground PNG
-                if (launcherFgPath != null) {
-                    writer.writeEntry(launcherFgPath, assets.launcherFgPng, storeUncompressed = true)
+                // Write custom launcher foreground PNG to ALL replaced paths in resources.arsc
+                for (fgPath in launcherFgPaths) {
+                    writer.writeEntry(fgPath, assets.launcherFgPng, storeUncompressed = true)
                 }
 
                 // Process DEX files 1 by 1
@@ -213,25 +216,49 @@ object UniversalYandexPatcher {
                     }
 
                     onProgress("Патчинг $dexName (${hitsInThisDex.size} классов)...")
-                    val pool = DexPool(opcodes)
-                    val droppedTypes = HashSet<String>()
-
+                    val rewrittenMap = LinkedHashMap<String, ClassDef>()
                     for (cls in hitsInThisDex) {
                         val rewritten = rewriteClass(cls, discovery, matched, skipped)
                         if (rewritten != null) {
-                            movedPatchedClasses.add(rewritten)
-                            droppedTypes.add(cls.type)
+                            rewrittenMap[cls.type] = rewritten
                         }
                     }
 
-                    for (cls in dex.classes) {
-                        if (cls.type !in droppedTypes) {
-                            pool.internClass(cls)
-                        }
+                    // Keep YMApplication in primary classes.dex if it fits (safer for EMUI / older MultiDex!),
+                    // move all other rewritten classes to classes{N+1}.dex to prevent 65K overflow.
+                    val keepInPlace = if (dexName == "classes.dex" && "Lru/yandex/music/YMApplication;" in rewrittenMap) {
+                        setOf("Lru/yandex/music/YMApplication;")
+                    } else {
+                        emptySet()
                     }
-                    val store = MemoryDataStore()
-                    pool.writeTo(store)
-                    writer.writeEntry(dexName, store.data.copyOf(store.size), storeUncompressed = false)
+
+                    fun buildDexBytes(inPlace: Set<String>): ByteArray {
+                        val pool = DexPool(opcodes)
+                        for (cls in dex.classes) {
+                            when {
+                                cls.type in inPlace -> pool.internClass(rewrittenMap[cls.type]!!)
+                                cls.type in rewrittenMap -> Unit // moved to classes{N+1}.dex
+                                else -> pool.internClass(cls)
+                            }
+                        }
+                        val store = MemoryDataStore()
+                        pool.writeTo(store)
+                        return store.data.copyOf(store.size)
+                    }
+
+                    val finalDexBytes = try {
+                        val b = buildDexBytes(keepInPlace)
+                        for ((t, c) in rewrittenMap) {
+                            if (t !in keepInPlace) movedPatchedClasses.add(c)
+                        }
+                        b
+                    } catch (_: Throwable) {
+                        // Fallback if classes.dex hit 65K limit: move YMApplication too
+                        val b = buildDexBytes(emptySet())
+                        movedPatchedClasses.addAll(rewrittenMap.values)
+                        b
+                    }
+                    writer.writeEntry(dexName, finalDexBytes, storeUncompressed = false)
                 }
 
                 // Build brand-new classes{N+1}.dex containing lyudskoe_runtime.dex + all rewritten classes
@@ -758,6 +785,7 @@ object UniversalYandexPatcher {
     }
 
     private fun hookRetryCheckFailFallback(m: Method, d: Discovery): Method? {
+        if (!m.returnType.startsWith("L")) return null
         val origImpl = m.implementation ?: return null
         val trackType = d.trackIdType ?: return null
         val qualType = d.qualityType ?: return null
@@ -820,6 +848,9 @@ object UniversalYandexPatcher {
             mut.addInstruction(idx, BuilderInstruction21c(Opcode.NEW_INSTANCE, site.exReg, ImmutableTypeReference(site.exType)))
             val recreateLabel = mut.newLabelForIndex(idx)
             mut.addInstruction(idx, BuilderInstruction11x(Opcode.RETURN_OBJECT, site.exReg))
+            if (m.returnType != "Ljava/lang/Object;") {
+                mut.addInstruction(idx, BuilderInstruction21c(Opcode.CHECK_CAST, site.exReg, ImmutableTypeReference(m.returnType)))
+            }
             mut.addInstruction(idx, BuilderInstruction21t(Opcode.IF_EQZ, site.exReg, recreateLabel))
             mut.addInstruction(idx, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, site.exReg))
             mut.addInstruction(
@@ -832,6 +863,7 @@ object UniversalYandexPatcher {
     }
 
     private fun hookUncensoredLyrics(m: Method): Method? {
+        if (!m.returnType.startsWith("L")) return null
         val origImpl = m.implementation ?: return null
         val params = m.parameterTypes
         if (params.size < 3 || params[0].toString() != "Ljava/lang/String;") return null
@@ -880,6 +912,9 @@ object UniversalYandexPatcher {
         if (p1 <= 15 && p2 <= 15) {
             val fallbackLabel = mut.newLabelForIndex(injectIdx)
             mut.addInstruction(injectIdx, BuilderInstruction11x(Opcode.RETURN_OBJECT, tmpReg))
+            if (m.returnType != "Ljava/lang/Object;") {
+                mut.addInstruction(injectIdx, BuilderInstruction21c(Opcode.CHECK_CAST, tmpReg, ImmutableTypeReference(m.returnType)))
+            }
             mut.addInstruction(injectIdx, BuilderInstruction21t(Opcode.IF_EQZ, tmpReg, fallbackLabel))
             mut.addInstruction(injectIdx, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, tmpReg))
             mut.addInstruction(injectIdx, BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, p1, p2, 0, 0, 0, ref))
@@ -888,6 +923,9 @@ object UniversalYandexPatcher {
             // Use invoke-static/range {p1, p2} since p1 and p2 are consecutive!
             val fallbackLabel = mut.newLabelForIndex(injectIdx)
             mut.addInstruction(injectIdx, BuilderInstruction11x(Opcode.RETURN_OBJECT, tmpReg))
+            if (m.returnType != "Ljava/lang/Object;") {
+                mut.addInstruction(injectIdx, BuilderInstruction21c(Opcode.CHECK_CAST, tmpReg, ImmutableTypeReference(m.returnType)))
+            }
             mut.addInstruction(injectIdx, BuilderInstruction21t(Opcode.IF_EQZ, tmpReg, fallbackLabel))
             mut.addInstruction(injectIdx, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, tmpReg))
             mut.addInstruction(injectIdx, BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, p1, 2, ref))
@@ -899,13 +937,11 @@ object UniversalYandexPatcher {
     private fun hookAppMetricaMethod(m: Method): Method? {
         if (m.returnType != "V") return null
         val p = m.parameterTypes.map { it.toString() }
+        // Only block event reporting methods; NEVER block activate() / void () / void (Z) which
+        // can leave AppMetrica/Passport uninitialized and crash on older 2024.x builds!
         val shouldBlock = when (p) {
-            listOf("Landroid/content/Context;", "Lio/appmetrica/analytics/AppMetricaConfig;"),
             listOf("Ljava/lang/String;", "Ljava/util/Map;"),
-            listOf("Ljava/lang/String;"),
-            listOf("Ljava/lang/String;", "Ljava/lang/String;"),
-            listOf("Z"),
-            emptyList<String>() -> true
+            listOf("Ljava/lang/String;", "Ljava/lang/String;") -> true
             else -> false
         }
         if (!shouldBlock) return null
@@ -1038,8 +1074,13 @@ object UniversalYandexPatcher {
             return rebuildMethod(m, mut)
         }
 
-        // Track or CompositeTrackId like handler
-        if (p.size == 4 && (p[0] == TRACK_CLS || p[0] == COMPOSITE_TRACK_ID_CLS) && p[2] == "J" && localCount >= 1) {
+        // Track or CompositeTrackId like handler (strictly require Object return type to prevent VerifyError!)
+        if (m.returnType == "Ljava/lang/Object;" &&
+            p.size == 4 &&
+            (p[0] == TRACK_CLS || p[0] == COMPOSITE_TRACK_ID_CLS) &&
+            p[2] == "J" &&
+            localCount >= 1
+        ) {
             val p1 = origImpl.registerCount - totalParamRegs + 1
             val p2 = p1 + 1
             val methodName = if (p[0] == TRACK_CLS) "maybeHandleLocalLikeTrack" else "maybeHandleLocalLikeComposite"
