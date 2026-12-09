@@ -1,13 +1,13 @@
 {
-  "managerVersionCode": 7,
-  "managerVersionName": "2.3.0",
+  "managerVersionCode": 8,
+  "managerVersionName": "2.4.0",
   "releaseTag": "v2026.11.4",
-  "releaseName": "ЛЮДСКОЕ Manager v2.3.0 + патч 2026.11.4 (Hi-Res DIRECT)",
+  "releaseName": "ЛЮДСКОЕ Manager v2.4.0 + патч 2026.11.4-r4 (Hi-Res DIRECT & Seek Fix)",
   "managerApkName": "LyudskoeManager.apk",
   "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/LyudskoeManager.apk",
-  "patchRevision": "2026.11.4-r3",
+  "patchRevision": "2026.11.4-r4",
   "lyudAssetName": "lyudskoe-patch-2026.11.4.lyud",
   "lyudDownloadUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/lyudskoe-patch-2026.11.4.lyud",
-  "lyudSizeBytes": 13403911,
-  "changelog": "• Нативный Hi-Res DIRECT вывод (liblyudskoe_hires.so, AUDIO_OUTPUT_FLAG_DIRECT — до 384 кГц / 24-32 bit / Float64 DSP, обход 48 кГц микшера AudioFlinger)\n• Новое меню «Звук и Hi-Res» в нативном дизайне Яндекс Музыки (нижняя шторка, чипы выходов, карточка тракта) + аккуратный бейдж качества прямо в плеере\n• Умная упаковка 16-КБ .so библиотек в base.apk и ABI-сплиты (arm64-v8a / armeabi-v7a / x86_64 / x86) для точного .lyud, универсального режима и обновления поверх\n• Поддержка Lossless FLAC (Каталог v2) и автообновление базы треков"
+  "lyudSizeBytes": 13570754,
+  "changelog": "• Исправлена перемотка треков «ЛЮДСКОЕ» (добавлен парсер mfra/tfra/mfro для фрагментированных MP4/M4A без sidx — мгновенная точная перемотка без сброса в 0:00)\n• Исправлена маршрутизация Hi-Res DIRECT при подключении Bluetooth / проводных наушников + статическая сборка liblyudskoe_hires.so (без зависимости от libc++_shared.so)\n• Честные аппаратные лимиты вывода (LHDC 5.0 192 кГц / LDAC 96 кГц / USB DAC) и выбор битрейта Bluetooth-кодека (кбит/с)\n• Нативный Hi-Res DIRECT вывод (AUDIO_OUTPUT_FLAG_DIRECT, до 384 кГц / 24-32 bit / Float64 DSP) и нативное меню «Звук и Hi-Res»\n• Lossless FLAC (Каталог v2), 2 605+ треков без цензуры, титры LRCLIB и локальные лайки"
 }
