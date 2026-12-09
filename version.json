@@ -1,13 +1,13 @@
 {
-  "managerVersionCode": 8,
-  "managerVersionName": "2.4.0",
+  "managerVersionCode": 9,
+  "managerVersionName": "2.5.0",
   "releaseTag": "v2026.11.4",
-  "releaseName": "ЛЮДСКОЕ Manager v2.4.0 + патч 2026.11.4-r4 (Hi-Res DIRECT & Seek Fix)",
+  "releaseName": "ЛЮДСКОЕ Manager v2.5.0 + патч 2026.11.4-r5 (Уведомления об обновлениях и отчёт о багах)",
   "managerApkName": "LyudskoeManager.apk",
   "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/LyudskoeManager.apk",
-  "patchRevision": "2026.11.4-r4",
+  "patchRevision": "2026.11.4-r5",
   "lyudAssetName": "lyudskoe-patch-2026.11.4.lyud",
   "lyudDownloadUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/lyudskoe-patch-2026.11.4.lyud",
-  "lyudSizeBytes": 13570754,
-  "changelog": "• Исправлена перемотка треков «ЛЮДСКОЕ» (добавлен парсер mfra/tfra/mfro для фрагментированных MP4/M4A без sidx — мгновенная точная перемотка без сброса в 0:00)\n• Исправлена маршрутизация Hi-Res DIRECT при подключении Bluetooth / проводных наушников + статическая сборка liblyudskoe_hires.so (без зависимости от libc++_shared.so)\n• Честные аппаратные лимиты вывода (LHDC 5.0 192 кГц / LDAC 96 кГц / USB DAC) и выбор битрейта Bluetooth-кодека (кбит/с)\n• Нативный Hi-Res DIRECT вывод (AUDIO_OUTPUT_FLAG_DIRECT, до 384 кГц / 24-32 bit / Float64 DSP) и нативное меню «Звук и Hi-Res»\n• Lossless FLAC (Каталог v2), 2 605+ треков без цензуры, титры LRCLIB и локальные лайки"
+  "lyudSizeBytes": 13582606,
+  "changelog": "• Автоматические уведомления об обновлениях ЛЮДСКОЕ прямо внутри Яндекс Музыки (системное уведомление + нативная шторка в стиле ЯМ) и скачивание ЛЮДСКОЕ Manager в 1 нажатие\n• Новая кнопка «Сообщить о сбое или баге» в Настройки → ЛЮДСКОЕ (автосбор логов аудио, краш-отчёта и отправка на GitHub Issues / Telegram без личных данных)\n• Исправлена перемотка треков «ЛЮДСКОЕ» (парсер mfra/tfra/mfro для фрагментированных MP4/M4A без sidx)\n• Исправлена маршрутизация Hi-Res DIRECT при подключении Bluetooth / наушников + статическая liblyudskoe_hires.so\n• Честные аппаратные лимиты вывода (LHDC 5.0 192 кГц / LDAC 96 кГц / USB DAC) и выбор битрейта Bluetooth-кодека (кбит/с)"
 }

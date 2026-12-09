@@ -550,11 +550,11 @@ def main():
                 "zstdWindowLog": ZSTD_WINDOW_LOG,
                 "donateUrl": "https://pay.cloudtips.ru/p/d783fec6",
                 "changelog": (
-                    "• Исправлена перемотка треков «ЛЮДСКОЕ» (добавлен парсер mfra/tfra/mfro для фрагментированных MP4/M4A без sidx)\n"
-                    "• Исправлена маршрутизация Hi-Res DIRECT при подключении Bluetooth / проводных наушников + статическая сборка liblyudskoe_hires.so\n"
-                    "• Реальные аппаратные лимиты вывода (LHDC 5.0 192 кГц / LDAC 96 кГц / USB DAC) и выбор битрейта Bluetooth-кодека (кбит/с)\n"
-                    "• Нативный Hi-Res DIRECT вывод (AUDIO_OUTPUT_FLAG_DIRECT, до 384 кГц / 24-32 bit / Float64 DSP) и меню «Звук и Hi-Res»\n"
-                    "• Lossless FLAC (Каталог v2), 2 605+ треков без цензуры, титры LRCLIB и локальные лайки"
+                    "• Уведомления об обновлениях ЛЮДСКОЕ прямо в Яндекс Музыке + скачивание ЛЮДСКОЕ Manager в 1 нажатие\n"
+                    "• Кнопка «Сообщить о сбое или баге» в Настройки → ЛЮДСКОЕ (автосбор логов аудио, крашей и отправка на GitHub / Telegram)\n"
+                    "• Исправлена перемотка треков «ЛЮДСКОЕ» (парсер mfra/tfra/mfro для фрагментированных MP4/M4A без sidx)\n"
+                    "• Исправлена маршрутизация Hi-Res DIRECT на Bluetooth / наушники + статическая liblyudskoe_hires.so\n"
+                    "• Аппаратные лимиты вывода (LHDC 5.0 192 кГц / LDAC 96 кГц / USB DAC) и выбор битрейта Bluetooth-кодека (кбит/с)"
                 ),
                 "deltas": manifest_deltas,
                 "adds": manifest_adds,
