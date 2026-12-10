@@ -434,15 +434,41 @@ class MainActivity : ComponentActivity() {
                         f
                     }
                     isInPlaceRefresh -> {
-                        pendingPatchRevisionToSave = uiState.value.release?.patchRevision ?: "in_place_${BuildConfig.VERSION_NAME}"
-                        updateStep(
-                            "download",
-                            running = false,
-                            done = true,
-                            error = false,
-                            detail = "Обновление поверх установленной ЛЮДСКОЕ (иконка + база + рантайм)"
-                        )
-                        null
+                        updateStep("download", running = true, done = false, error = false, detail = "Проверка свежего патча (.lyud) для обновления поверх...")
+                        val downloaded = runCatching {
+                            val rel = repository.fetchLatestRelease().also {
+                                uiState.value = uiState.value.copy(release = it)
+                            }
+                            pendingPatchRevisionToSave = rel.patchRevision
+                            repository.downloadPatchBundle(rel) { doneBytes, totalBytes ->
+                                val pct = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt() else 0
+                                val mbDone = String.format("%.1f", doneBytes / (1024.0 * 1024.0))
+                                val mbTotal = if (totalBytes > 0) String.format("%.1f", totalBytes / (1024.0 * 1024.0)) else "?"
+                                runOnUiThread {
+                                    updateStep("download", running = true, done = false, error = false, detail = "Загрузка ${rel.assetName}: $mbDone / $mbTotal МБ ($pct%)")
+                                }
+                            }
+                        }.getOrNull()
+
+                        if (downloaded != null) {
+                            updateStep(
+                                "download",
+                                running = false,
+                                done = true,
+                                error = false,
+                                detail = "${downloaded.name} — патчинг поверх (данные и лайки сохранятся)"
+                            )
+                        } else {
+                            pendingPatchRevisionToSave = uiState.value.release?.patchRevision ?: "in_place_${BuildConfig.VERSION_NAME}"
+                            updateStep(
+                                "download",
+                                running = false,
+                                done = true,
+                                error = false,
+                                detail = "Встроенный рантайм v${BuildConfig.VERSION_NAME} — патчинг поверх без удаления"
+                            )
+                        }
+                        downloaded
                     }
                     isKnownNonDeltaInstalled -> {
                         pendingPatchRevisionToSave = "universal_${BuildConfig.VERSION_NAME}"
@@ -498,12 +524,18 @@ class MainActivity : ComponentActivity() {
                 )
 
                 if (prepared.needsUninstallFirst) {
+                    val isExternalLyudskoe = uiState.value.installed.status == InstalledStatus.PATCHED_OTHER &&
+                        uiState.value.installed.isLyudskoeMod
                     updateStep(
                         "install",
                         running = true,
                         done = false,
                         error = false,
-                        detail = "Требуется удалить официальную версию перед установкой пропатченной"
+                        detail = if (isExternalLyudskoe) {
+                            "Обнаружена внешняя подпись ЛЮДСКОЕ — сохраните локальные лайки перед переустановкой"
+                        } else {
+                            "Требуется единоразово удалить оригинал (дальнейшие обновления — патчингом поверх)"
+                        }
                     )
                     uiState.value = uiState.value.copy(showUninstallDialog = true)
                 } else {

@@ -79,6 +79,8 @@ class PackageDetector(
             )
         }
 
+    fun isLyudskoeApk(baseApk: File): Boolean = inspectLyudskoeMarkers(baseApk).first
+
     private fun inspectLyudskoeMarkers(baseApk: File): Pair<Boolean, String?> = runCatching {
         ZipFile(baseApk).use { zf ->
             val revEntry = zf.getEntry("assets/lyudskoe_patch_rev.txt")

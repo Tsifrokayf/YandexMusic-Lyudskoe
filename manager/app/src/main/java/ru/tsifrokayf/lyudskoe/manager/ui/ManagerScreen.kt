@@ -227,10 +227,10 @@ fun ManagerScreen(
                         )
                         Text(
                             text = "Установлен патч: $curRevLabel → новый: ${rel?.patchRevision ?: ""}. " +
-                                if (isExternalSig && !state.hasCachedOfficialBackup) {
-                                    "Нажмите ниже, чтобы пересобрать и обновить установленную Яндекс Музыку."
+                                if (isExternalSig) {
+                                    "Текущая ЯМ подписана внешним ключом: перед переходом на Менеджер экспортируйте локальные лайки (Настройки → ЛЮДСКОЕ → Экспорт локальных лайков). Все дальнейшие обновления будут ставиться патчингом поверх без потери данных."
                                 } else {
-                                    "Нажмите, чтобы обновить Яндекс Музыку до последней версии."
+                                    "Обновление пройдёт патчингом поверх — аккаунт, настройки и локальная база лайков полностью сохранятся."
                                 },
                             fontSize = 13.sp,
                             color = TextPrimary
@@ -573,6 +573,7 @@ fun ManagerScreen(
         if (state.showPatchUpdateDialog && state.release != null) {
             val rel = state.release
             val curRevLabel = state.installedPatchRevision ?: "устаревшая сборка"
+            val isExternalSig = state.installed.status == InstalledStatus.PATCHED_OTHER && state.installed.isLyudskoeMod
             AlertDialog(
                 onDismissRequest = onDismissPatchUpdateDialog,
                 containerColor = CardDark,
@@ -584,10 +585,16 @@ fun ManagerScreen(
                     )
                 },
                 text = {
+                    val modeHint = if (isExternalSig) {
+                        "Внимание: текущая ЯМ установлена с внешней подписью. Перед переходом на Менеджер экспортируйте локальные лайки (Настройки → ЛЮДСКОЕ → Экспорт локальных лайков), после чего все будущие обновления будут ставиться патчингом поверх без удаления."
+                    } else {
+                        "Обновление пройдёт патчингом поверх — локальная база лайков, аккаунт и кэш полностью сохранятся."
+                    }
                     Text(
                         "Установленный патч: $curRevLabel\n" +
                             "Новый патч на GitHub: ${rel.patchRevision.ifBlank { rel.tagName }}\n\n" +
-                            (rel.changelog.take(450).ifBlank { "Новые исправления и улучшения ЛЮДСКОЕ." }),
+                            modeHint + "\n\n" +
+                            (rel.changelog.take(400).ifBlank { "Новые исправления и улучшения ЛЮДСКОЕ." }),
                         color = TextSecondary,
                         fontSize = 13.sp
                     )
@@ -597,7 +604,10 @@ fun ManagerScreen(
                         onClick = onPatchInstalled,
                         colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = Color(0xFF141418))
                     ) {
-                        Text("Обновить Яндекс Музыку", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (isExternalSig) "Продолжить патчинг" else "Обновить патчингом поверх",
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 },
                 dismissButton = {
@@ -609,31 +619,56 @@ fun ManagerScreen(
         }
 
         if (state.showUninstallDialog) {
+            val isExternalLyudskoe = state.installed.status == InstalledStatus.PATCHED_OTHER &&
+                state.installed.isLyudskoeMod
             AlertDialog(
                 onDismissRequest = onDismissUninstallDialog,
                 containerColor = CardDark,
                 title = {
                     Text(
-                        "Замена подписи Яндекс Музыки",
-                        color = TextPrimary,
+                        if (isExternalLyudskoe) "Сохраните локальные лайки!" else "Замена подписи Яндекс Музыки",
+                        color = if (isExternalLyudskoe) GoldAccent else TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                 },
                 text = {
-                    Text(
-                        "Пропатченный APK и все сплиты уже собраны и подписаны локальным ключом.\n\n" +
-                            "Android не позволяет установить модифицированную версию поверх официальной из-за разной подписи. " +
-                            "Нажмите «Продолжить», чтобы удалить оригинал — сразу после этого откроется установка ЛЮДСКОЕ.",
-                        color = TextSecondary,
-                        fontSize = 14.sp
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            if (isExternalLyudskoe) {
+                                "Текущая Яндекс Музыка ЛЮДСКОЕ подписана другим ключом (не этим Менеджером). " +
+                                    "Android не позволяет обновить приложение с другой подписью поверх, поэтому удаление очистит локальную базу лайков и настройки.\n\n" +
+                                    "1. Нажмите «Открыть ЯМ» → Настройки → ЛЮДСКОЕ → «Экспорт локальных лайков».\n" +
+                                    "2. Вернитесь сюда и нажмите «Удалить и установить».\n" +
+                                    "3. После перехода на ключ Менеджера все будущие обновления ЯМ будут проходить патчингом поверх без удаления и без потери лайков."
+                            } else {
+                                "Пропатченный APK и все сплиты уже собраны и подписаны локальным ключом.\n\n" +
+                                    "Android не позволяет установить модифицированную версию поверх официальной из-за разной подписи. " +
+                                    "Это требуется только один раз — все последующие обновления Яндекс Музыки будут ставиться патчингом поверх с сохранением аккаунта и локальных лайков."
+                            },
+                            color = TextSecondary,
+                            fontSize = 13.5.sp
+                        )
+                        if (isExternalLyudskoe) {
+                            OutlinedButton(
+                                onClick = onOpenMusic,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldAccent)
+                            ) {
+                                Text("Открыть ЯМ для экспорта лайков", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
                 },
                 confirmButton = {
                     Button(
                         onClick = onConfirmUninstallAndInstall,
                         colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = Color(0xFF141418))
                     ) {
-                        Text("Продолжить", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (isExternalLyudskoe) "Удалить и установить" else "Продолжить",
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 },
                 dismissButton = {

@@ -1,13 +1,13 @@
 {
-  "managerVersionCode": 10,
-  "managerVersionName": "2.6.0",
+  "managerVersionCode": 11,
+  "managerVersionName": "2.6.1",
   "releaseTag": "v2026.11.4",
-  "releaseName": "ЛЮДСКОЕ Manager v2.6.0 + патч 2026.11.4-r6 (Автоопределение обновлений ЯМ)",
+  "releaseName": "ЛЮДСКОЕ Manager v2.6.1 + патч 2026.11.4-r7 (Обновление ЯМ патчингом поверх без потери лайков)",
   "managerApkName": "LyudskoeManager.apk",
   "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/LyudskoeManager.apk",
-  "patchRevision": "2026.11.4-r6",
+  "patchRevision": "2026.11.4-r7",
   "lyudAssetName": "lyudskoe-patch-2026.11.4.lyud",
   "lyudDownloadUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/lyudskoe-patch-2026.11.4.lyud",
-  "lyudSizeBytes": 13582217,
-  "changelog": "• ЛЮДСКОЕ Manager теперь распознаёт любую установленную сборку ЛЮДСКОЕ (включая внешние APK), читает встроенный маркер ревизии патча и сразу показывает баннер + окно «Доступно обновление Яндекс Музыки»\n• Исправлено слияние patchRevision из version.json и GitHub API в менеджере + кэш-бастинг version.json в самой Яндекс Музыке\n• Уведомления об обновлениях ЛЮДСКОЕ прямо в Яндекс Музыке + скачивание ЛЮДСКОЕ Manager в 1 нажатие\n• Кнопка «Сообщить о сбое или баге» в Настройки → ЛЮДСКОЕ (автосбор логов аудио/крашей и отправка на GitHub Issues / Telegram)\n• Исправлена перемотка треков «ЛЮДСКОЕ» (mfra/tfra/mfro), маршрутизация Hi-Res DIRECT на Bluetooth и статическая liblyudskoe_hires.so"
+  "lyudSizeBytes": 13710878,
+  "changelog": "• Обновление Яндекс Музыки ЛЮДСКОЕ полностью проходит через патчинг поверх (in-place) с сохранением аккаунта и локальной базы лайков — даже если кэш официального APK был очищен (обновляются DEX-рантайм ru.yandex.music.uncensored.*, база треков, Hi-Res .so и маркер ревизии)\n• Защита официального кэша (official_cache) от перезаписи уже пропатченным APK + загрузка свежего .lyud при обновлении поверх\n• Явное предупреждение и кнопка быстрого перехода к экспорту локальных лайков при обнаружении внешней подписи ЛЮДСКОЕ\n• Автоопределение обновлений ЯМ в менеджере и в самой Яндекс Музыке + кнопка «Сообщить о сбое или баге»\n• Исправлена перемотка треков «ЛЮДСКОЕ» (mfra/tfra/mfro) и Hi-Res DIRECT на Bluetooth"
 }

@@ -116,21 +116,22 @@ class LyudskoePatcher(
         // 3. Check SHA-256 -> choose Exact Delta (.lyud), In-Place Refresh, OR Universal Bytecode Patcher
         onStepUpdate("verify", true, false, false, "Определение версии base.apk (SHA-256)...")
         val actualSha = detector.sha256File(extracted.baseApk)
-        val isInPlaceRefresh = source is SourceInput.AlreadyPatchedInPlace
+        val extractedIsAlreadyPatched = detector.isLyudskoeApk(extracted.baseApk)
+        val isInPlaceRefresh = source is SourceInput.AlreadyPatchedInPlace || extractedIsAlreadyPatched
         val useExactDelta = !isInPlaceRefresh && manifest != null && lyudFile != null &&
             actualSha.equals(manifest.baseApkSha256, ignoreCase = true)
 
         when {
             isInPlaceRefresh ->
-                onStepUpdate("verify", false, true, false, "Обновление поверх установленной ЛЮДСКОЕ (иконка + база + рантайм)")
+                onStepUpdate("verify", false, true, false, "Обновление поверх ЛЮДСКОЕ (рантайм + база + иконка, без удаления)")
             useExactDelta ->
                 onStepUpdate("verify", false, true, false, "Точное совпадение ${manifest!!.targetVersionName} — быстрый дельта-патч (.lyud)")
             else ->
                 onStepUpdate("verify", false, true, false, "Другая версия (${actualSha.take(10)}…) — включён универсальный патчер (dexlib2)")
         }
 
-        // Save official base + splits locally for seamless 1-tap future patch updates
-        if (source !is SourceInput.CachedOfficialBackup && source !is SourceInput.AlreadyPatchedInPlace) {
+        // Save official base + splits locally for seamless 1-tap future patch updates (never pollute with patched APK!)
+        if (!extractedIsAlreadyPatched && source !is SourceInput.CachedOfficialBackup && source !is SourceInput.AlreadyPatchedInPlace) {
             saveOfficialBackup(extracted)
         }
 
@@ -308,13 +309,27 @@ class LyudskoePatcher(
                 }
             }
 
-            // Detect if the last classesN.dex contains our runtime classes (Universal mode)
+            // Locate which classesN.dex hosts our ru.yandex.music.uncensored.* runtime (works for BOTH exact .lyud and Universal APKs!)
             val dexNames = entriesSeq
                 .filter { it.matches(Regex("classes\\d*\\.dex")) }
                 .sortedWith(compareBy<String> { if (it == "classes.dex") 1 else it.removePrefix("classes").removeSuffix(".dex").toIntOrNull() ?: 999 })
                 .toList()
-            val lastDexName = dexNames.lastOrNull()
             val hasUniversalProps = zf.getEntry("assets/lyudskoe_universal.properties") != null
+
+            var targetRuntimeDexName: String? = null
+            var targetRuntimeDexFile: com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile? = null
+            for (dexName in dexNames.asReversed()) {
+                val entry = zf.getEntry(dexName) ?: continue
+                val dexBytes = zf.getInputStream(entry).use { it.readBytes() }
+                val parsed = runCatching {
+                    com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile(opcodes, dexBytes)
+                }.getOrNull() ?: continue
+                if (parsed.classes.any { it.type == "Lru/yandex/music/uncensored/UnCensoredManager;" }) {
+                    targetRuntimeDexName = dexName
+                    targetRuntimeDexFile = parsed
+                    break
+                }
+            }
 
             val skipNames = HashSet<String>().apply {
                 add("resources.arsc")
@@ -322,7 +337,7 @@ class LyudskoePatcher(
                 for (fg in replacedFgPaths) add(fg.removeSuffix(".png") + ".xml")
                 for (k in assets.assetsToBundle.keys) add("assets/$k")
                 for (libPath in assets.nativeLibsToBundle.keys) add(libPath)
-                if (hasUniversalProps && lastDexName != null) add(lastDexName)
+                if (targetRuntimeDexName != null) add(targetRuntimeDexName)
             }
             val existingBaseAbis = entriesSeq
                 .filter { it.startsWith("lib/") && it.count { c -> c == '/' } >= 2 }
@@ -380,25 +395,24 @@ class LyudskoePatcher(
                     }
                 }
 
-                // Refresh runtime classes in last DEX if Universal Mode APK
-                if (hasUniversalProps && lastDexName != null) {
-                    val origLastDex = zf.getInputStream(zf.getEntry(lastDexName)).use { it.readBytes() }
-                    val existingDex = com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile(opcodes, origLastDex)
+                // Hot-swap all ru.yandex.music.uncensored.* runtime classes in-place (works for BOTH exact .lyud and Universal APKs!)
+                if (targetRuntimeDexName != null && targetRuntimeDexFile != null) {
                     val newRuntimeDex = com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile(opcodes, assets.runtimeDex)
-                    val runtimeTypes = newRuntimeDex.classes.map { it.type }.toSet()
-
                     val pool = com.android.tools.smali.dexlib2.writer.pool.DexPool(opcodes)
                     for (cls in newRuntimeDex.classes) {
+                        val isUniversalBridge = cls.type == "Lru/yandex/music/uncensored/UniversalBridge;" ||
+                            cls.type.startsWith("Lru/yandex/music/uncensored/UniversalBridge$")
+                        if (!hasUniversalProps && isUniversalBridge) continue
                         pool.internClass(cls)
                     }
-                    for (cls in existingDex.classes) {
-                        if (cls.type !in runtimeTypes) {
+                    for (cls in targetRuntimeDexFile.classes) {
+                        if (!cls.type.startsWith("Lru/yandex/music/uncensored/")) {
                             pool.internClass(cls)
                         }
                     }
                     val mem = com.android.tools.smali.dexlib2.writer.io.MemoryDataStore()
                     pool.writeTo(mem)
-                    writer.writeEntry(lastDexName, mem.data.copyOf(mem.size), storeUncompressed = false)
+                    writer.writeEntry(targetRuntimeDexName, mem.data.copyOf(mem.size), storeUncompressed = false)
                     runtimeUpdated = true
                 }
             }
