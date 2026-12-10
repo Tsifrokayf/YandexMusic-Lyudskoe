@@ -17,7 +17,9 @@ data class InstalledMusicInfo(
     val baseApkPath: String? = null,
     val splitApkPaths: List<String> = emptyList(),
     val baseSha256: String? = null,
-    val certSha256: String? = null
+    val certSha256: String? = null,
+    val isLyudskoeMod: Boolean = false,
+    val embeddedPatchRevision: String? = null
 )
 
 data class RemoteReleaseInfo(

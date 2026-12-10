@@ -88,6 +88,7 @@ fun ManagerScreen(
     onCheckUpdates: () -> Unit,
     onUpdateManager: () -> Unit,
     onDismissManagerUpdateDialog: () -> Unit,
+    onDismissPatchUpdateDialog: () -> Unit,
     onToggleSafeMode: (Boolean) -> Unit,
     onPatchInstalled: () -> Unit,
     onPickApkFile: () -> Unit,
@@ -204,6 +205,56 @@ fun ManagerScreen(
                     }
                 }
 
+                // Yandex Music Patch Update Banner (prominent alert when installed ЛЮДСКОЕ is outdated)
+                if (state.hasPatchUpdate && !state.hasManagerUpdate && !state.isUpdatingManager) {
+                    val rel = state.release
+                    val curRevLabel = state.installedPatchRevision ?: "устаревшая сборка"
+                    val isExternalSig = state.installed.status == InstalledStatus.PATCHED_OTHER
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(GoldAccent.copy(alpha = 0.14f))
+                            .border(1.dp, GoldAccent.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Доступно обновление Яндекс Музыки (${rel?.patchRevision ?: ""})",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = GoldAccent
+                        )
+                        Text(
+                            text = "Установлен патч: $curRevLabel → новый: ${rel?.patchRevision ?: ""}. " +
+                                if (isExternalSig && !state.hasCachedOfficialBackup) {
+                                    "Нажмите ниже, чтобы пересобрать и обновить установленную Яндекс Музыку."
+                                } else {
+                                    "Нажмите, чтобы обновить Яндекс Музыку до последней версии."
+                                },
+                            fontSize = 13.sp,
+                            color = TextPrimary
+                        )
+                        Button(
+                            onClick = onPatchInstalled,
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = GoldAccent,
+                                contentColor = Color(0xFF141418)
+                            )
+                        ) {
+                            Icon(Icons.Rounded.SystemUpdate, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "Обновить Яндекс Музыку сейчас",
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
                 // Status Card
                 StatusCard(
                     state = state,
@@ -245,9 +296,11 @@ fun ManagerScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    val isAnyLyudskoeInstalled = state.installed.status == InstalledStatus.PATCHED_BY_MANAGER ||
+                        (state.installed.status == InstalledStatus.PATCHED_OTHER && state.installed.isLyudskoeMod)
                     val canPatchDirectly = state.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ||
                         state.installed.status == InstalledStatus.OFFICIAL_ANY_VERSION ||
-                        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER ||
+                        isAnyLyudskoeInstalled ||
                         state.hasCachedOfficialBackup
 
                     val primaryText = when {
@@ -255,15 +308,15 @@ fun ManagerScreen(
                             "Пропатчить Яндекс Музыку (точный .lyud)"
                         state.installed.status == InstalledStatus.OFFICIAL_ANY_VERSION ->
                             "Пропатчить ${state.installed.versionName?.substringBefore(' ') ?: "Яндекс Музыку"} (универсально)"
-                        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER && state.hasCachedOfficialBackup && state.hasPatchUpdate ->
-                            "Обновить ЛЮДСКОЕ до актуального патча"
-                        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER && state.hasCachedOfficialBackup ->
+                        isAnyLyudskoeInstalled && state.hasCachedOfficialBackup && state.hasPatchUpdate ->
+                            "Обновить Яндекс Музыку до ${state.release?.patchRevision ?: "новой версии"}"
+                        isAnyLyudskoeInstalled && state.hasCachedOfficialBackup ->
                             "Пересобрать ЛЮДСКОЕ из кэша"
                         state.hasCachedOfficialBackup ->
                             "Установить ЛЮДСКОЕ из кэша"
-                        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER && state.hasPatchUpdate ->
-                            "Обновить установленную ЛЮДСКОЕ"
-                        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER ->
+                        isAnyLyudskoeInstalled && state.hasPatchUpdate ->
+                            "Обновить установленную Яндекс Музыку"
+                        isAnyLyudskoeInstalled ->
                             "Обновить иконку и базу поверх ЛЮДСКОЕ"
                         else ->
                             "Установите любую Яндекс Музыку или выберите .apks"
@@ -517,6 +570,44 @@ fun ManagerScreen(
             )
         }
 
+        if (state.showPatchUpdateDialog && state.release != null) {
+            val rel = state.release
+            val curRevLabel = state.installedPatchRevision ?: "устаревшая сборка"
+            AlertDialog(
+                onDismissRequest = onDismissPatchUpdateDialog,
+                containerColor = CardDark,
+                title = {
+                    Text(
+                        "Доступно обновление Яндекс Музыки",
+                        color = GoldAccent,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text(
+                        "Установленный патч: $curRevLabel\n" +
+                            "Новый патч на GitHub: ${rel.patchRevision.ifBlank { rel.tagName }}\n\n" +
+                            (rel.changelog.take(450).ifBlank { "Новые исправления и улучшения ЛЮДСКОЕ." }),
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = onPatchInstalled,
+                        colors = ButtonDefaults.buttonColors(containerColor = GoldAccent, contentColor = Color(0xFF141418))
+                    ) {
+                        Text("Обновить Яндекс Музыку", fontWeight = FontWeight.SemiBold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismissPatchUpdateDialog) {
+                        Text("Позже", color = TextSecondary)
+                    }
+                }
+            )
+        }
+
         if (state.showUninstallDialog) {
             AlertDialog(
                 onDismissRequest = onDismissUninstallDialog,
@@ -562,16 +653,23 @@ private fun StatusCard(
     onCheckUpdates: () -> Unit,
     busy: Boolean
 ) {
+    val isAnyLyudskoe = state.installed.status == InstalledStatus.PATCHED_BY_MANAGER ||
+        (state.installed.status == InstalledStatus.PATCHED_OTHER && state.installed.isLyudskoeMod)
     val (badgeColor, badgeText, subtitle) = when {
-        state.installed.status == InstalledStatus.PATCHED_BY_MANAGER && state.hasPatchUpdate -> Triple(
+        isAnyLyudskoe && state.hasPatchUpdate -> Triple(
             GoldAccent,
-            "Доступно обновление патча!",
-            "Установлено ЛЮДСКОЕ ${state.installed.versionName ?: ""} • на GitHub вышел патч ${state.release?.patchRevision ?: ""}"
+            "Нужно обновить Яндекс Музыку!",
+            "Установлено ЛЮДСКОЕ ${state.installed.versionName ?: ""} (${state.installedPatchRevision ?: "старый патч"}) → вышел ${state.release?.patchRevision ?: ""}"
         )
         state.installed.status == InstalledStatus.PATCHED_BY_MANAGER -> Triple(
             GreenOk,
             "ЛЮДСКОЕ установлено",
-            "Версия ${state.installed.versionName ?: "?"} • подписано вашим локальным ключом"
+            "Версия ${state.installed.versionName ?: "?"} • патч ${state.installedPatchRevision ?: "актуальный"} • локальная подпись"
+        )
+        state.installed.status == InstalledStatus.PATCHED_OTHER && state.installed.isLyudskoeMod -> Triple(
+            GreenOk,
+            "ЛЮДСКОЕ установлено (внешний APK)",
+            "Версия ${state.installed.versionName ?: "?"} • патч ${state.installedPatchRevision ?: "неизвестен"}"
         )
         state.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE -> Triple(
             GoldAccent,
@@ -619,7 +717,7 @@ private fun StatusCard(
                 color = TextPrimary,
                 modifier = Modifier.weight(1f)
             )
-            if (state.installed.status == InstalledStatus.PATCHED_BY_MANAGER) {
+            if (isAnyLyudskoe) {
                 TextButton(onClick = onOpenMusic) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = GoldAccent)
                     Text("Открыть", color = GoldAccent, fontWeight = FontWeight.SemiBold)

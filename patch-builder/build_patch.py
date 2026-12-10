@@ -57,6 +57,7 @@ OWN_ASSET_ENTRIES = [
     "assets/uncensored_db.tsv",
     "assets/uncensored_tracks.tsv",
     "assets/uncensored_removed.txt",
+    "assets/lyudskoe_patch_rev.txt",
     "lib/arm64-v8a/liblyudskoe_hires.so",
     "lib/armeabi-v7a/liblyudskoe_hires.so",
     "lib/x86_64/liblyudskoe_hires.so",

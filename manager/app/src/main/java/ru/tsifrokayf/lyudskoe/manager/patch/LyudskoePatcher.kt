@@ -232,11 +232,14 @@ class LyudskoePatcher(
             "uncensored_tracks.tsv",
             "uncensored_removed.txt",
             "cover_lyudskoe.jpg",
-            "cover_shaurma.jpg"
+            "cover_shaurma.jpg",
+            "lyudskoe_patch_rev.txt"
         )
         val assetsMap = LinkedHashMap<String, ByteArray>()
         for (name in bundleNames) {
-            assetsMap[name] = am.open("universal/$name").use { it.readBytes() }
+            runCatching {
+                assetsMap[name] = am.open("universal/$name").use { it.readBytes() }
+            }
         }
 
         val nativeLibs = LinkedHashMap<String, ByteArray>()

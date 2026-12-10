@@ -39,6 +39,35 @@ class PatchRepository(private val context: Context) {
             }
             return 0
         }
+
+        fun comparePatchRevision(remote: String?, local: String?): Int {
+            if (remote.isNullOrBlank()) return 0
+            if (local.isNullOrBlank()) return 1
+            val r = remote.trim()
+            val l = local.trim()
+            if (r == l) return 0
+            val rn = parseRevisionParts(r)
+            val ln = parseRevisionParts(l)
+            for (i in 0 until maxOf(rn.size, ln.size)) {
+                val a = rn.getOrElse(i) { 0 }
+                val b = ln.getOrElse(i) { 0 }
+                if (a != b) return a.compareTo(b)
+            }
+            return 0
+        }
+
+        private fun parseRevisionParts(s: String): List<Int> {
+            val idx = s.indexOf("-r")
+            val base = if (idx >= 0) s.substring(0, idx) else s
+            val rev = if (idx >= 0) s.substring(idx + 2).filter(Char::isDigit).toIntOrNull() ?: 0 else 0
+            val nums = base.split('.').map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
+            return listOf(
+                nums.getOrElse(0) { 0 },
+                nums.getOrElse(1) { 0 },
+                nums.getOrElse(2) { 0 },
+                rev
+            )
+        }
     }
 
     private val prefs
@@ -66,10 +95,19 @@ class PatchRepository(private val context: Context) {
 
         when {
             fromApi != null && fromJson != null -> {
-                // Merge: prefer the newer Manager version across both sources
+                // Merge: prefer version.json for clean patchRevision / Manager version / changelog
                 val useJsonMgr = fromJson.remoteManagerVersionCode > fromApi.remoteManagerVersionCode ||
                     compareSemVer(fromJson.remoteManagerVersionName, fromApi.remoteManagerVersionName) > 0
+                val mergedPatchRev = fromJson.patchRevision.ifBlank { fromApi.patchRevision }
+                val mergedUpdatedAt = if (fromApi.assetUpdatedAt.isNotBlank()) fromApi.assetUpdatedAt else mergedPatchRev
                 fromApi.copy(
+                    releaseName = fromJson.releaseName.ifBlank { fromApi.releaseName },
+                    assetName = fromApi.assetName.ifBlank { fromJson.assetName },
+                    downloadUrl = fromApi.downloadUrl.ifBlank { fromJson.downloadUrl },
+                    assetSizeBytes = if (fromApi.assetSizeBytes > 0L) fromApi.assetSizeBytes else fromJson.assetSizeBytes,
+                    assetUpdatedAt = mergedUpdatedAt,
+                    patchRevision = mergedPatchRev,
+                    changelog = fromJson.changelog.ifBlank { fromApi.changelog },
                     remoteManagerVersionCode = if (useJsonMgr) fromJson.remoteManagerVersionCode else fromApi.remoteManagerVersionCode,
                     remoteManagerVersionName = if (useJsonMgr) fromJson.remoteManagerVersionName else fromApi.remoteManagerVersionName,
                     managerApkName = fromApi.managerApkName ?: fromJson.managerApkName,

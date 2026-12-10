@@ -12,6 +12,7 @@ import ru.tsifrokayf.lyudskoe.manager.model.InstalledStatus
 import java.io.File
 import java.io.FileInputStream
 import java.security.MessageDigest
+import java.util.zip.ZipFile
 
 class PackageDetector(
     private val context: Context,
@@ -50,10 +51,13 @@ class PackageDetector(
             val certSha = extractSignerSha256(pkgInfo)
             val localCertSha = keystoreManager.getLocalCertSha256OrNull()
             val baseSha = basePath?.let { runCatching { sha256File(File(it)) }.getOrNull() }
+            val (isLyudskoeMod, embeddedRev) = basePath?.let { inspectLyudskoeMarkers(File(it)) } ?: (false to null)
 
             val status = when {
                 localCertSha != null && certSha != null && certSha.equals(localCertSha, ignoreCase = true) ->
                     InstalledStatus.PATCHED_BY_MANAGER
+                isLyudskoeMod ->
+                    InstalledStatus.PATCHED_OTHER
                 baseSha != null && baseSha.equals(expectedBaseSha256, ignoreCase = true) ->
                     InstalledStatus.OFFICIAL_COMPATIBLE
                 baseSha != null ->
@@ -69,9 +73,24 @@ class PackageDetector(
                 baseApkPath = basePath,
                 splitApkPaths = splits,
                 baseSha256 = baseSha,
-                certSha256 = certSha
+                certSha256 = certSha,
+                isLyudskoeMod = isLyudskoeMod || status == InstalledStatus.PATCHED_BY_MANAGER,
+                embeddedPatchRevision = embeddedRev
             )
         }
+
+    private fun inspectLyudskoeMarkers(baseApk: File): Pair<Boolean, String?> = runCatching {
+        ZipFile(baseApk).use { zf ->
+            val revEntry = zf.getEntry("assets/lyudskoe_patch_rev.txt")
+            val rev = revEntry?.let { e ->
+                zf.getInputStream(e).bufferedReader().use { it.readText().trim() }.ifBlank { null }
+            }
+            val hasMarker = rev != null ||
+                zf.getEntry("assets/uncensored_db.tsv") != null ||
+                zf.getEntry("assets/cover_lyudskoe.jpg") != null
+            hasMarker to rev
+        }
+    }.getOrDefault(false to null)
 
     private fun extractSignerSha256(pkgInfo: PackageInfo): String? {
         val sigBytes: ByteArray? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

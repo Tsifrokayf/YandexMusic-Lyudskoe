@@ -46,7 +46,8 @@ data class ManagerUiState(
     val successMessage: String? = null,
     val pendingInstallSet: PreparedInstallSet? = null,
     val showUninstallDialog: Boolean = false,
-    val showManagerUpdateDialog: Boolean = false
+    val showManagerUpdateDialog: Boolean = false,
+    val showPatchUpdateDialog: Boolean = false
 ) {
     val hasManagerUpdate: Boolean
         get() = release != null &&
@@ -55,10 +56,15 @@ data class ManagerUiState(
                 PatchRepository.compareSemVer(release.remoteManagerVersionName, BuildConfig.VERSION_NAME) > 0)
 
     val hasPatchUpdate: Boolean
-        get() = release != null &&
-            release.downloadUrl.isNotBlank() &&
-            installed.status == InstalledStatus.PATCHED_BY_MANAGER &&
-            (installedPatchRevision == null || installedPatchRevision != release.patchRevision)
+        get() {
+            val rel = release ?: return false
+            if (rel.patchRevision.isBlank()) return false
+            val isInstalledMod = installed.status == InstalledStatus.PATCHED_BY_MANAGER ||
+                (installed.status == InstalledStatus.PATCHED_OTHER && installed.isLyudskoeMod)
+            if (!isInstalledMod) return false
+            val cur = installedPatchRevision
+            return cur.isNullOrBlank() || PatchRepository.comparePatchRevision(rel.patchRevision, cur) > 0
+        }
 }
 
 class MainActivity : ComponentActivity() {
@@ -74,6 +80,7 @@ class MainActivity : ComponentActivity() {
     private var activeInstallIsSelfUpdate: Boolean = false
     private var lastAutoCheckMs: Long = 0L
     private var autoUpdateDialogShownOnce: Boolean = false
+    private var autoPatchDialogShownOnce: Boolean = false
 
     private val pickApkLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -145,10 +152,14 @@ class MainActivity : ComponentActivity() {
                 onDismissManagerUpdateDialog = {
                     uiState.value = uiState.value.copy(showManagerUpdateDialog = false)
                 },
+                onDismissPatchUpdateDialog = {
+                    uiState.value = uiState.value.copy(showPatchUpdateDialog = false)
+                },
                 onToggleSafeMode = { enabled ->
                     uiState.value = uiState.value.copy(safeModeUniversal = enabled)
                 },
                 onPatchInstalled = {
+                    uiState.value = uiState.value.copy(showPatchUpdateDialog = false)
                     val s = uiState.value
                     val src = when {
                         s.installed.status == InstalledStatus.OFFICIAL_COMPATIBLE ||
@@ -156,7 +167,8 @@ class MainActivity : ComponentActivity() {
                             LyudskoePatcher.SourceInput.InstalledApp(s.installed)
                         s.hasCachedOfficialBackup ->
                             LyudskoePatcher.SourceInput.CachedOfficialBackup
-                        s.installed.status == InstalledStatus.PATCHED_BY_MANAGER ->
+                        s.installed.status == InstalledStatus.PATCHED_BY_MANAGER ||
+                            (s.installed.status == InstalledStatus.PATCHED_OTHER && s.installed.isLyudskoeMod) ->
                             LyudskoePatcher.SourceInput.AlreadyPatchedInPlace(s.installed)
                         else ->
                             LyudskoePatcher.SourceInput.CachedOfficialBackup
@@ -286,12 +298,15 @@ class MainActivity : ComponentActivity() {
                     if (s.hasManagerUpdate && (userInitiated || !autoUpdateDialogShownOnce)) {
                         autoUpdateDialogShownOnce = true
                         uiState.value = uiState.value.copy(showManagerUpdateDialog = true)
+                    } else if (s.hasPatchUpdate && (userInitiated || !autoPatchDialogShownOnce)) {
+                        autoPatchDialogShownOnce = true
+                        uiState.value = uiState.value.copy(showPatchUpdateDialog = true)
                     }
                     if (userInitiated) {
                         val msg = when {
                             s.hasManagerUpdate -> "Найдено обновление менеджера v${rel.remoteManagerVersionName ?: rel.remoteManagerVersionCode}!"
-                            s.hasPatchUpdate -> "Доступно обновление патча ЛЮДСКОЕ (${rel.patchRevision})!"
-                            else -> "Проверено на GitHub: менеджер v${BuildConfig.VERSION_NAME} и релиз ${rel.tagName} актуальны."
+                            s.hasPatchUpdate -> "Доступно обновление Яндекс Музыки ЛЮДСКОЕ (${rel.patchRevision})!"
+                            else -> "Проверено на GitHub: менеджер v${BuildConfig.VERSION_NAME} и патч ${rel.patchRevision.ifBlank { rel.tagName }} актуальны."
                         }
                         uiState.value = uiState.value.copy(successMessage = msg)
                     }
@@ -308,9 +323,11 @@ class MainActivity : ComponentActivity() {
     private suspend fun refreshInstalledStatus() {
         val info = detector.inspectInstalled()
         val isLegacyOldUi = info.versionName?.let { it.startsWith("2024.") || it.startsWith("2023.") } == true
+        val effectiveRev = info.embeddedPatchRevision
+            ?: if (info.status == InstalledStatus.PATCHED_BY_MANAGER) repository.getInstalledPatchRevision() else null
         uiState.value = uiState.value.copy(
             installed = info,
-            installedPatchRevision = repository.getInstalledPatchRevision(),
+            installedPatchRevision = effectiveRev,
             hasCachedOfficialBackup = patcher.hasCachedOfficialBackup(),
             safeModeUniversal = if (isLegacyOldUi) true else uiState.value.safeModeUniversal
         )
