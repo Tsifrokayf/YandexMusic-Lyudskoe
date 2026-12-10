@@ -207,7 +207,7 @@ fun ManagerScreen(
 
                 // Yandex Music Patch Update Banner (prominent alert when installed ЛЮДСКОЕ is outdated)
                 if (state.hasPatchUpdate && !state.hasManagerUpdate && !state.isUpdatingManager) {
-                    val rel = state.release
+                    val targetRev = state.effectiveAvailablePatchRevision
                     val curRevLabel = state.installedPatchRevision ?: "устаревшая сборка"
                     val isExternalSig = state.installed.status == InstalledStatus.PATCHED_OTHER
                     Column(
@@ -220,17 +220,17 @@ fun ManagerScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Доступно обновление Яндекс Музыки (${rel?.patchRevision ?: ""})",
+                            text = "Доступно обновление Яндекс Музыки ($targetRev)",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = GoldAccent
                         )
                         Text(
-                            text = "Установлен патч: $curRevLabel → новый: ${rel?.patchRevision ?: ""}. " +
+                            text = "Установлен патч: $curRevLabel → новый: $targetRev. " +
                                 if (isExternalSig) {
                                     "Текущая ЯМ подписана внешним ключом: перед переходом на Менеджер экспортируйте локальные лайки (Настройки → ЛЮДСКОЕ → Экспорт локальных лайков). Все дальнейшие обновления будут ставиться патчингом поверх без потери данных."
                                 } else {
-                                    "Обновление пройдёт патчингом поверх — аккаунт, настройки и локальная база лайков полностью сохранятся."
+                                    "Обновление пройдёт патчингом 1-в-1 поверх (Rust + Liquid Glass + Pro EQ) — аккаунт, настройки и локальная база лайков полностью сохранятся."
                                 },
                             fontSize = 13.sp,
                             color = TextPrimary
@@ -309,15 +309,15 @@ fun ManagerScreen(
                         state.installed.status == InstalledStatus.OFFICIAL_ANY_VERSION ->
                             "Пропатчить ${state.installed.versionName?.substringBefore(' ') ?: "Яндекс Музыку"} (универсально)"
                         isAnyLyudskoeInstalled && state.hasCachedOfficialBackup && state.hasPatchUpdate ->
-                            "Обновить Яндекс Музыку до ${state.release?.patchRevision ?: "новой версии"}"
+                            "Обновить Яндекс Музыку до ${state.effectiveAvailablePatchRevision}"
                         isAnyLyudskoeInstalled && state.hasCachedOfficialBackup ->
                             "Пересобрать ЛЮДСКОЕ из кэша"
                         state.hasCachedOfficialBackup ->
                             "Установить ЛЮДСКОЕ из кэша"
                         isAnyLyudskoeInstalled && state.hasPatchUpdate ->
-                            "Обновить установленную Яндекс Музыку"
+                            "Обновить Яндекс Музыку до ${state.effectiveAvailablePatchRevision}"
                         isAnyLyudskoeInstalled ->
-                            "Обновить иконку и базу поверх ЛЮДСКОЕ"
+                            "Обновить ЛЮДСКОЕ поверх (1-в-1, без потери данных)"
                         else ->
                             "Установите любую Яндекс Музыку или выберите .apks"
                     }
@@ -592,7 +592,7 @@ fun ManagerScreen(
                     }
                     Text(
                         "Установленный патч: $curRevLabel\n" +
-                            "Новый патч на GitHub: ${rel.patchRevision.ifBlank { rel.tagName }}\n\n" +
+                            "Доступный патч: ${state.effectiveAvailablePatchRevision}\n\n" +
                             modeHint + "\n\n" +
                             (rel.changelog.take(400).ifBlank { "Новые исправления и улучшения ЛЮДСКОЕ." }),
                         color = TextSecondary,
@@ -694,7 +694,7 @@ private fun StatusCard(
         isAnyLyudskoe && state.hasPatchUpdate -> Triple(
             GoldAccent,
             "Нужно обновить Яндекс Музыку!",
-            "Установлено ЛЮДСКОЕ ${state.installed.versionName ?: ""} (${state.installedPatchRevision ?: "старый патч"}) → вышел ${state.release?.patchRevision ?: ""}"
+            "Установлено ЛЮДСКОЕ ${state.installed.versionName ?: ""} (${state.installedPatchRevision ?: "старый патч"}) → вышел ${state.effectiveAvailablePatchRevision}"
         )
         state.installed.status == InstalledStatus.PATCHED_BY_MANAGER -> Triple(
             GreenOk,

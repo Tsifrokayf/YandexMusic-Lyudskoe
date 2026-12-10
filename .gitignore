@@ -17,3 +17,4 @@ manager/app/build/
 manager/local.properties
 __pycache__/
 *.pyc
+rust_core/target/

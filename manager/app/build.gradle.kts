@@ -12,8 +12,12 @@ android {
         applicationId = "ru.tsifrokayf.lyudskoe.manager"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "2.6.1"
+        versionCode = 12
+        versionName = "2.7.0"
+    }
+
+    androidResources {
+        noCompress += listOf("lyud")
     }
 
     buildTypes {

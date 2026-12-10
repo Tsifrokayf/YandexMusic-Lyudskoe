@@ -1,13 +1,14 @@
 {
-  "managerVersionCode": 11,
-  "managerVersionName": "2.6.1",
+  "managerVersionCode": 12,
+  "managerVersionName": "2.7.0",
   "releaseTag": "v2026.11.4",
-  "releaseName": "ЛЮДСКОЕ Manager v2.6.1 + патч 2026.11.4-r7 (Обновление ЯМ патчингом поверх без потери лайков)",
+  "releaseName": "ЛЮДСКОЕ Manager v2.7.0 + патч 2026.11.4-r8 (Rust-ядро, Pro EQ, Apple Music / ColorOS 16 / Liquid Glass)",
   "managerApkName": "LyudskoeManager.apk",
   "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/LyudskoeManager.apk",
-  "patchRevision": "2026.11.4-r7",
+  "managerApkSizeBytes": 32681345,
+  "patchRevision": "2026.11.4-r8",
   "lyudAssetName": "lyudskoe-patch-2026.11.4.lyud",
   "lyudDownloadUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/lyudskoe-patch-2026.11.4.lyud",
-  "lyudSizeBytes": 13710878,
-  "changelog": "• Обновление Яндекс Музыки ЛЮДСКОЕ полностью проходит через патчинг поверх (in-place) с сохранением аккаунта и локальной базы лайков — даже если кэш официального APK был очищен (обновляются DEX-рантайм ru.yandex.music.uncensored.*, база треков, Hi-Res .so и маркер ревизии)\n• Защита официального кэша (official_cache) от перезаписи уже пропатченным APK + загрузка свежего .lyud при обновлении поверх\n• Явное предупреждение и кнопка быстрого перехода к экспорту локальных лайков при обнаружении внешней подписи ЛЮДСКОЕ\n• Автоопределение обновлений ЯМ в менеджере и в самой Яндекс Музыке + кнопка «Сообщить о сбое или баге»\n• Исправлена перемотка треков «ЛЮДСКОЕ» (mfra/tfra/mfro) и Hi-Res DIRECT на Bluetooth"
+  "lyudSizeBytes": 13921652,
+  "changelog": "• Полный перевод аудиоядра, ресемплера (Float64 NEON Catmull-4 / Sinc), DSP и каталога 3355+ треков на нативный Rust (liblyudskoe_hires.so) + ускоренная загрузка главной (OkHttp + skeleton cache-first)\n• Pro 10-полосный параметрический эквалайзер 64-bit (Rust NEON) с нативным True-Peak Look-Ahead лимитером без искажений на пиках\n• Нативная тема Apple Music / ColorOS 16 / OxygenOS 16: полноширинная обложка с зеркальным прогрессивным размытием и коническое свечение полосы прогресса (ConicLight)\n• Жидкое стекло (AGSL Liquid Glass): линза под пальцем без ореола (64dp), стеклянная капсула нижней панели с динамической каплей (точное центрирование на главной и в настройках), iOS overscroll\n• Настраиваемый тактильный отклик (Haptics) с привязкой к реальному движению скролла и перемотки\n• Бесшовное обновление 1-в-1 поверх старых версий ЛЮДСКОЕ (полный оверлей 300 классов + встроенный .lyud) без потери аккаунта и локальной базы лайков"
 }

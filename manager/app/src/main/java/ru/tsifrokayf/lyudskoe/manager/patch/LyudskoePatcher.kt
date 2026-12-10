@@ -142,8 +142,15 @@ class LyudskoePatcher(
         val unsignedBase = File(workDir, "patched_base_unsigned.apk")
         when {
             isInPlaceRefresh -> {
-                onStepUpdate("patch", true, false, false, "Обновление иконки, базы треков и Hi-Res рантайма...")
-                val summary = refreshAlreadyPatchedBaseApk(extracted.baseApk, unsignedBase, uniAssetsForSplits, skipNativeLibsInBase = hasAbiSplit)
+                onStepUpdate("patch", true, false, false, "Обновление поверх ЛЮДСКОЕ (Rust + Liquid Glass + Pro EQ 1-в-1)...")
+                val summary = refreshAlreadyPatchedBaseApk(
+                    installedBase = extracted.baseApk,
+                    outUnsignedBase = unsignedBase,
+                    assets = uniAssetsForSplits,
+                    skipNativeLibsInBase = hasAbiSplit
+                ) { msg ->
+                    onStepUpdate("patch", true, false, false, msg)
+                }
                 onStepUpdate("patch", false, true, false, summary)
             }
             useExactDelta -> {
@@ -287,15 +294,25 @@ class LyudskoePatcher(
      * refreshes bundled track catalog/covers, refreshes native Hi-Res libs, and updates runtime DEX
      * if present, without duplicating existing bytecode hooks or requiring reinstall.
      */
+    private fun isOwnedRuntimeClass(type: String): Boolean {
+        return type.startsWith("Lru/yandex/music/uncensored/") ||
+            type.startsWith("LUnCensoredHook") ||
+            type.startsWith("LUnCensoredCoverPath") ||
+            type.startsWith("LLyudskoeHiResProcessor") ||
+            type.startsWith("LLyudskoeFmp4SeekHelper")
+    }
+
     private fun refreshAlreadyPatchedBaseApk(
         installedBase: File,
         outUnsignedBase: File,
         assets: UniversalYandexPatcher.UniversalAssets,
-        skipNativeLibsInBase: Boolean = false
+        skipNativeLibsInBase: Boolean = false,
+        onProgress: (String) -> Unit = {}
     ): String {
         val opcodes = com.android.tools.smali.dexlib2.Opcodes.forApi(30)
         var iconsUpdated = 0
         var runtimeUpdated = false
+        var overlayClassesApplied = 0
 
         ZipFile(installedBase).use { zf ->
             val origArsc = zf.getInputStream(zf.getEntry("resources.arsc")).use { it.readBytes() }
@@ -309,25 +326,77 @@ class LyudskoePatcher(
                 }
             }
 
-            // Locate which classesN.dex hosts our ru.yandex.music.uncensored.* runtime (works for BOTH exact .lyud and Universal APKs!)
             val dexNames = entriesSeq
                 .filter { it.matches(Regex("classes\\d*\\.dex")) }
                 .sortedWith(compareBy<String> { if (it == "classes.dex") 1 else it.removePrefix("classes").removeSuffix(".dex").toIntOrNull() ?: 999 })
                 .toList()
             val hasUniversalProps = zf.getEntry("assets/lyudskoe_universal.properties") != null
 
+            // Check if full 1-to-1 2026.11.4 class overlay is available for exact in-place upgrade (r1..r7 -> r8)
+            val overlayBytes = if (!hasUniversalProps && "classes7.dex" in dexNames) {
+                runCatching { context.assets.open("universal/overlay_2026_11_4.dex").use { it.readBytes() } }.getOrNull()
+            } else null
+            val overlayJsonText = if (overlayBytes != null) {
+                runCatching { context.assets.open("universal/overlay_2026_11_4.json").bufferedReader(Charsets.UTF_8).use { it.readText() } }.getOrNull()
+            } else null
+
+            val overlayByDex = LinkedHashMap<String, MutableList<com.android.tools.smali.dexlib2.iface.ClassDef>>()
+            val allOverlayTypes = HashSet<String>()
+            val removeFromDex = HashMap<String, MutableSet<String>>()
+
+            if (overlayBytes != null && overlayJsonText != null) {
+                val json = org.json.JSONObject(overlayJsonText)
+                val targetDexObj = json.getJSONObject("targetDex")
+                val targetDexMap = HashMap<String, String>()
+                val keys = targetDexObj.keys()
+                while (keys.hasNext()) {
+                    val clsType = keys.next()
+                    val dn = targetDexObj.getString(clsType)
+                    targetDexMap[clsType] = dn
+                    allOverlayTypes.add(clsType)
+                }
+                val remObj = json.optJSONObject("removeFromDex")
+                if (remObj != null) {
+                    val rKeys = remObj.keys()
+                    while (rKeys.hasNext()) {
+                        val dn = rKeys.next()
+                        val arr = remObj.getJSONArray(dn)
+                        val set = removeFromDex.getOrPut(dn) { HashSet() }
+                        for (i in 0 until arr.length()) set.add(arr.getString(i))
+                    }
+                }
+                val overlayDex = com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile(opcodes, overlayBytes)
+                for (cls in overlayDex.classes) {
+                    val dn = targetDexMap[cls.type] ?: "classes7.dex"
+                    overlayByDex.getOrPut(dn) { ArrayList() }.add(cls)
+                    allOverlayTypes.add(cls.type)
+                }
+            }
+
+            val useFullOverlay = overlayByDex.isNotEmpty()
+            val dexesToRewrite: Set<String> = if (useFullOverlay) {
+                dexNames.filter { dn ->
+                    dn == "classes7.dex" || overlayByDex.containsKey(dn) || removeFromDex.containsKey(dn)
+                }.toSet()
+            } else {
+                emptySet()
+            }
+
+            // Fallback runtime-only target DEX when overlay is not applicable (e.g. Universal other version)
             var targetRuntimeDexName: String? = null
             var targetRuntimeDexFile: com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile? = null
-            for (dexName in dexNames.asReversed()) {
-                val entry = zf.getEntry(dexName) ?: continue
-                val dexBytes = zf.getInputStream(entry).use { it.readBytes() }
-                val parsed = runCatching {
-                    com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile(opcodes, dexBytes)
-                }.getOrNull() ?: continue
-                if (parsed.classes.any { it.type == "Lru/yandex/music/uncensored/UnCensoredManager;" }) {
-                    targetRuntimeDexName = dexName
-                    targetRuntimeDexFile = parsed
-                    break
+            if (!useFullOverlay) {
+                for (dexName in dexNames.asReversed()) {
+                    val entry = zf.getEntry(dexName) ?: continue
+                    val dexBytes = zf.getInputStream(entry).use { it.readBytes() }
+                    val parsed = runCatching {
+                        com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile(opcodes, dexBytes)
+                    }.getOrNull() ?: continue
+                    if (parsed.classes.any { it.type == "Lru/yandex/music/uncensored/UnCensoredManager;" }) {
+                        targetRuntimeDexName = dexName
+                        targetRuntimeDexFile = parsed
+                        break
+                    }
                 }
             }
 
@@ -337,7 +406,11 @@ class LyudskoePatcher(
                 for (fg in replacedFgPaths) add(fg.removeSuffix(".png") + ".xml")
                 for (k in assets.assetsToBundle.keys) add("assets/$k")
                 for (libPath in assets.nativeLibsToBundle.keys) add(libPath)
-                if (targetRuntimeDexName != null) add(targetRuntimeDexName)
+                if (useFullOverlay) {
+                    addAll(dexesToRewrite)
+                } else if (targetRuntimeDexName != null) {
+                    add(targetRuntimeDexName!!)
+                }
             }
             val existingBaseAbis = entriesSeq
                 .filter { it.startsWith("lib/") && it.count { c -> c == '/' } >= 2 }
@@ -379,13 +452,13 @@ class LyudskoePatcher(
                     iconsUpdated++
                 }
 
-                // Refresh bundled track DB & covers
+                // Refresh bundled track DB, covers & patch revision marker
                 for ((name, bytes) in assets.assetsToBundle) {
                     val store = name.endsWith(".jpg") || name.endsWith(".png")
                     writer.writeEntry("assets/$name", bytes, storeUncompressed = store)
                 }
 
-                // Refresh native Hi-Res DIRECT libs in monolithic base.apk
+                // Refresh native Rust Hi-Res DIRECT libs in monolithic base.apk
                 if (!skipNativeLibsInBase && existingBaseAbis.isNotEmpty()) {
                     for ((libPath, bytes) in assets.nativeLibsToBundle) {
                         val abi = libPath.substringAfter("lib/").substringBefore("/")
@@ -395,8 +468,55 @@ class LyudskoePatcher(
                     }
                 }
 
-                // Hot-swap all ru.yandex.music.uncensored.* runtime classes in-place (works for BOTH exact .lyud and Universal APKs!)
-                if (targetRuntimeDexName != null && targetRuntimeDexFile != null) {
+                if (useFullOverlay) {
+                    val overflowToLast = ArrayList<com.android.tools.smali.dexlib2.iface.ClassDef>()
+                    val ordered = dexNames.filter { it in dexesToRewrite && it != "classes7.dex" } + listOf("classes7.dex")
+                    for ((idx, dn) in ordered.withIndex()) {
+                        onProgress("Обновление $dn (${idx + 1}/${ordered.size}, 1-в-1 Rust + Liquid Glass)...")
+                        val origBytes = zf.getInputStream(zf.getEntry(dn)).use { it.readBytes() }
+                        val origDex = com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile(opcodes, origBytes)
+                        val dropSet = removeFromDex[dn].orEmpty()
+                        val toInject = ArrayList<com.android.tools.smali.dexlib2.iface.ClassDef>().apply {
+                            addAll(overlayByDex[dn].orEmpty())
+                            if (dn == "classes7.dex") addAll(overflowToLast)
+                        }
+
+                        fun assembleDex(includeInjected: Boolean): ByteArray {
+                            val pool = com.android.tools.smali.dexlib2.writer.pool.DexPool(opcodes)
+                            for (cls in origDex.classes) {
+                                if (cls.type in allOverlayTypes || cls.type in dropSet || isOwnedRuntimeClass(cls.type)) {
+                                    continue
+                                }
+                                pool.internClass(cls)
+                            }
+                            if (includeInjected) {
+                                for (cls in toInject) {
+                                    pool.internClass(cls)
+                                }
+                            }
+                            val mem = com.android.tools.smali.dexlib2.writer.io.MemoryDataStore()
+                            pool.writeTo(mem)
+                            return mem.data.copyOf(mem.size)
+                        }
+
+                        val newDexBytes = if (dn != "classes7.dex") {
+                            try {
+                                val b = assembleDex(includeInjected = true)
+                                overlayClassesApplied += toInject.size
+                                b
+                            } catch (_: Throwable) {
+                                overflowToLast.addAll(toInject)
+                                assembleDex(includeInjected = false)
+                            }
+                        } else {
+                            val b = assembleDex(includeInjected = true)
+                            overlayClassesApplied += toInject.size
+                            b
+                        }
+                        writer.writeEntry(dn, newDexBytes, storeUncompressed = false)
+                    }
+                    runtimeUpdated = true
+                } else if (targetRuntimeDexName != null && targetRuntimeDexFile != null) {
                     val newRuntimeDex = com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile(opcodes, assets.runtimeDex)
                     val pool = com.android.tools.smali.dexlib2.writer.pool.DexPool(opcodes)
                     for (cls in newRuntimeDex.classes) {
@@ -417,8 +537,12 @@ class LyudskoePatcher(
                 }
             }
         }
-        val extra = if (runtimeUpdated) " + рантайм" else ""
-        return "Обновлено поверх: иконки ($iconsUpdated), база треков$extra (${formatMb(outUnsignedBase.length())})"
+        return if (overlayClassesApplied > 0) {
+            "Обновлено 1-в-1 поверх: $overlayClassesApplied классов (Rust + Liquid Glass + EQ), иконки ($iconsUpdated) (${formatMb(outUnsignedBase.length())})"
+        } else {
+            val extra = if (runtimeUpdated) " + рантайм" else ""
+            "Обновлено поверх: иконки ($iconsUpdated), база треков$extra (${formatMb(outUnsignedBase.length())})"
+        }
     }
 
     private fun matchMipmapKey(entryName: String): String? {

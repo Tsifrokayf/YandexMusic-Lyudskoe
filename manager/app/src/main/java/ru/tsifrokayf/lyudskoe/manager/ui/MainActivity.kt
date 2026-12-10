@@ -55,15 +55,26 @@ data class ManagerUiState(
             (release.remoteManagerVersionCode > BuildConfig.VERSION_CODE ||
                 PatchRepository.compareSemVer(release.remoteManagerVersionName, BuildConfig.VERSION_NAME) > 0)
 
+    val effectiveAvailablePatchRevision: String
+        get() {
+            val remote = release?.patchRevision.orEmpty()
+            val bundled = PatchRepository.BUNDLED_PATCH_REVISION
+            return if (remote.isNotBlank() && PatchRepository.comparePatchRevision(remote, bundled) > 0) {
+                remote
+            } else {
+                bundled
+            }
+        }
+
     val hasPatchUpdate: Boolean
         get() {
-            val rel = release ?: return false
-            if (rel.patchRevision.isBlank()) return false
+            val targetRev = effectiveAvailablePatchRevision
+            if (targetRev.isBlank()) return false
             val isInstalledMod = installed.status == InstalledStatus.PATCHED_BY_MANAGER ||
                 (installed.status == InstalledStatus.PATCHED_OTHER && installed.isLyudskoeMod)
             if (!isInstalledMod) return false
             val cur = installedPatchRevision
-            return cur.isNullOrBlank() || PatchRepository.comparePatchRevision(rel.patchRevision, cur) > 0
+            return cur.isNullOrBlank() || PatchRepository.comparePatchRevision(targetRev, cur) > 0
         }
 }
 
@@ -305,8 +316,8 @@ class MainActivity : ComponentActivity() {
                     if (userInitiated) {
                         val msg = when {
                             s.hasManagerUpdate -> "Найдено обновление менеджера v${rel.remoteManagerVersionName ?: rel.remoteManagerVersionCode}!"
-                            s.hasPatchUpdate -> "Доступно обновление Яндекс Музыки ЛЮДСКОЕ (${rel.patchRevision})!"
-                            else -> "Проверено на GitHub: менеджер v${BuildConfig.VERSION_NAME} и патч ${rel.patchRevision.ifBlank { rel.tagName }} актуальны."
+                            s.hasPatchUpdate -> "Доступно обновление Яндекс Музыки ЛЮДСКОЕ (${s.effectiveAvailablePatchRevision})!"
+                            else -> "Проверено: менеджер v${BuildConfig.VERSION_NAME} и патч ${s.effectiveAvailablePatchRevision} актуальны."
                         }
                         uiState.value = uiState.value.copy(successMessage = msg)
                     }
@@ -434,41 +445,44 @@ class MainActivity : ComponentActivity() {
                         f
                     }
                     isInPlaceRefresh -> {
-                        updateStep("download", running = true, done = false, error = false, detail = "Проверка свежего патча (.lyud) для обновления поверх...")
-                        val downloaded = runCatching {
-                            val rel = repository.fetchLatestRelease().also {
+                        updateStep("download", running = true, done = false, error = false, detail = "Проверка свежего патча (.lyud) для обновления 1-в-1 поверх...")
+                        val rel = runCatching {
+                            repository.fetchLatestRelease().also {
                                 uiState.value = uiState.value.copy(release = it)
                             }
-                            pendingPatchRevisionToSave = rel.patchRevision
-                            repository.downloadPatchBundle(rel) { doneBytes, totalBytes ->
-                                val pct = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt() else 0
-                                val mbDone = String.format("%.1f", doneBytes / (1024.0 * 1024.0))
-                                val mbTotal = if (totalBytes > 0) String.format("%.1f", totalBytes / (1024.0 * 1024.0)) else "?"
-                                runOnUiThread {
-                                    updateStep("download", running = true, done = false, error = false, detail = "Загрузка ${rel.assetName}: $mbDone / $mbTotal МБ ($pct%)")
-                                }
-                            }
                         }.getOrNull()
+                        val useBundled = rel == null ||
+                            PatchRepository.comparePatchRevision(PatchRepository.BUNDLED_PATCH_REVISION, rel.patchRevision) >= 0
 
-                        if (downloaded != null) {
-                            updateStep(
-                                "download",
-                                running = false,
-                                done = true,
-                                error = false,
-                                detail = "${downloaded.name} — патчинг поверх (данные и лайки сохранятся)"
-                            )
+                        val resolved: File? = if (useBundled) {
+                            pendingPatchRevisionToSave = PatchRepository.BUNDLED_PATCH_REVISION
+                            repository.extractBundledLyud()
                         } else {
-                            pendingPatchRevisionToSave = uiState.value.release?.patchRevision ?: "in_place_${BuildConfig.VERSION_NAME}"
-                            updateStep(
-                                "download",
-                                running = false,
-                                done = true,
-                                error = false,
-                                detail = "Встроенный рантайм v${BuildConfig.VERSION_NAME} — патчинг поверх без удаления"
-                            )
+                            pendingPatchRevisionToSave = rel!!.patchRevision
+                            runCatching {
+                                repository.downloadPatchBundle(rel) { doneBytes, totalBytes ->
+                                    val pct = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt() else 0
+                                    val mbDone = String.format("%.1f", doneBytes / (1024.0 * 1024.0))
+                                    val mbTotal = String.format("%.1f", totalBytes / (1024.0 * 1024.0))
+                                    runOnUiThread {
+                                        updateStep("download", running = true, done = false, error = false, detail = "Загрузка ${rel.assetName}: $mbDone / $mbTotal МБ ($pct%)")
+                                    }
+                                }
+                            }.getOrNull() ?: repository.extractBundledLyud()
                         }
-                        downloaded
+
+                        updateStep(
+                            "download",
+                            running = false,
+                            done = true,
+                            error = false,
+                            detail = if (useBundled) {
+                                "Встроенный патч ${PatchRepository.BUNDLED_PATCH_REVISION} — обновление 1-в-1 поверх (данные и лайки сохранятся)"
+                            } else {
+                                "${resolved?.name ?: "Патч"} — обновление поверх (данные и лайки сохранятся)"
+                            }
+                        )
+                        resolved
                     }
                     isKnownNonDeltaInstalled -> {
                         pendingPatchRevisionToSave = "universal_${BuildConfig.VERSION_NAME}"
@@ -482,29 +496,45 @@ class MainActivity : ComponentActivity() {
                         null
                     }
                     else -> {
-                        updateStep("download", running = true, done = false, error = false, detail = "Поиск последнего релиза на GitHub...")
-                        val downloaded = runCatching {
-                            val rel = repository.fetchLatestRelease().also {
+                        updateStep("download", running = true, done = false, error = false, detail = "Проверка патча (.lyud)...")
+                        val rel = runCatching {
+                            repository.fetchLatestRelease().also {
                                 uiState.value = uiState.value.copy(release = it)
                             }
-                            pendingPatchRevisionToSave = rel.patchRevision
-                            repository.downloadPatchBundle(rel) { doneBytes, totalBytes ->
-                                val pct = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt() else 0
-                                val mbDone = String.format("%.1f", doneBytes / (1024.0 * 1024.0))
-                                val mbTotal = if (totalBytes > 0) String.format("%.1f", totalBytes / (1024.0 * 1024.0)) else "?"
-                                runOnUiThread {
-                                    updateStep("download", running = true, done = false, error = false, detail = "Загрузка ${rel.assetName}: $mbDone / $mbTotal МБ ($pct%)")
-                                }
-                            }
                         }.getOrNull()
+                        val useBundled = rel == null ||
+                            PatchRepository.comparePatchRevision(PatchRepository.BUNDLED_PATCH_REVISION, rel.patchRevision) >= 0
 
-                        if (downloaded != null) {
-                            updateStep("download", running = false, done = true, error = false, detail = downloaded.name)
+                        val resolved: File? = if (useBundled) {
+                            pendingPatchRevisionToSave = PatchRepository.BUNDLED_PATCH_REVISION
+                            repository.extractBundledLyud()
+                        } else {
+                            pendingPatchRevisionToSave = rel!!.patchRevision
+                            runCatching {
+                                repository.downloadPatchBundle(rel) { doneBytes, totalBytes ->
+                                    val pct = if (totalBytes > 0) (doneBytes * 100 / totalBytes).toInt() else 0
+                                    val mbDone = String.format("%.1f", doneBytes / (1024.0 * 1024.0))
+                                    val mbTotal = String.format("%.1f", totalBytes / (1024.0 * 1024.0))
+                                    runOnUiThread {
+                                        updateStep("download", running = true, done = false, error = false, detail = "Загрузка ${rel.assetName}: $mbDone / $mbTotal МБ ($pct%)")
+                                    }
+                                }
+                            }.getOrNull() ?: repository.extractBundledLyud()
+                        }
+
+                        if (resolved != null) {
+                            updateStep(
+                                "download",
+                                running = false,
+                                done = true,
+                                error = false,
+                                detail = if (useBundled) "Встроенный точный .lyud (${PatchRepository.BUNDLED_PATCH_REVISION})" else resolved.name
+                            )
                         } else {
                             pendingPatchRevisionToSave = "universal_${BuildConfig.VERSION_NAME}"
-                            updateStep("download", running = false, done = true, error = false, detail = "GitHub недоступен — используем встроенный универсальный движок")
+                            updateStep("download", running = false, done = true, error = false, detail = "Используем встроенный универсальный движок")
                         }
-                        downloaded
+                        resolved
                     }
                 }
 

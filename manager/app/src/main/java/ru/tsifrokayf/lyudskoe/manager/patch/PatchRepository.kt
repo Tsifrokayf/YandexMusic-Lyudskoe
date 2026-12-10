@@ -22,6 +22,8 @@ class PatchRepository(private val context: Context) {
         const val VERSION_JSON_URL = "https://raw.githubusercontent.com/$GITHUB_REPO/main/version.json"
         const val DONATE_URL = "https://pay.cloudtips.ru/p/d783fec6"
         const val GITHUB_URL = "https://github.com/$GITHUB_REPO"
+        const val BUNDLED_PATCH_REVISION = "2026.11.4-r8"
+        const val BUNDLED_LYUD_ASSET = "bundled/lyudskoe-patch-2026.11.4.lyud"
 
         private const val PREFS_NAME = "lyudskoe_manager_prefs"
         private const val KEY_INSTALLED_PATCH_REV = "installed_patch_revision"
@@ -84,6 +86,26 @@ class PatchRepository(private val context: Context) {
     fun saveInstalledPatchRevision(revision: String) {
         prefs.edit().putString(KEY_INSTALLED_PATCH_REV, revision).apply()
     }
+
+    fun extractBundledLyud(): File? = runCatching {
+        val target = File(patchesDir, "bundled_${BUNDLED_PATCH_REVISION}.lyud")
+        val assetLen = runCatching {
+            context.assets.openFd(BUNDLED_LYUD_ASSET).use { it.length }
+        }.getOrDefault(-1L)
+        if (target.exists() && target.length() > 1_000_000L && (assetLen <= 0L || target.length() == assetLen)) {
+            return@runCatching target
+        }
+        val tmp = File(patchesDir, "${target.name}.part")
+        context.assets.open(BUNDLED_LYUD_ASSET).use { inp ->
+            FileOutputStream(tmp).use { out -> inp.copyTo(out) }
+        }
+        if (target.exists()) target.delete()
+        if (!tmp.renameTo(target)) {
+            tmp.copyTo(target, overwrite = true)
+            tmp.delete()
+        }
+        target
+    }.getOrNull()
 
     /**
      * Checks latest GitHub Release AND version.json (rate-limit-free fallback/cross-check).
