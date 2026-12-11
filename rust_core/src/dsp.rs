@@ -79,6 +79,8 @@ struct GlobalDspConfig {
     ceiling_db: f64,      // e.g. -0.3 dBFS
     manual_preamp_db: f64,
     effective_preamp_db: f64,
+    bass_boost_db: f64,   // LowShelf 100 Hz, Q=0.707 (-12..+12 dB)
+    treble_boost_db: f64, // HighShelf 8000 Hz, Q=0.707 (-12..+12 dB)
     band_count: usize,
     bands: [BandSpec; MAX_EQ_BANDS],
 }
@@ -102,10 +104,31 @@ impl Default for GlobalDspConfig {
             ceiling_db: -0.3,
             manual_preamp_db: 0.0,
             effective_preamp_db: 0.0,
+            bass_boost_db: 0.0,
+            treble_boost_db: 0.0,
             band_count: GRAPHIC_BANDS,
             bands,
         }
     }
+}
+
+fn make_tone_specs(bass_db: f64, treble_db: f64) -> [BandSpec; 2] {
+    [
+        BandSpec {
+            on: bass_db.abs() >= 0.05,
+            filter_type: FILTER_LOWSHELF,
+            freq_hz: 100.0,
+            gain_db: bass_db.clamp(-12.0, 12.0),
+            q: 0.707,
+        },
+        BandSpec {
+            on: treble_db.abs() >= 0.05,
+            filter_type: FILTER_HIGHSHELF,
+            freq_hz: 8000.0,
+            gain_db: treble_db.clamp(-12.0, 12.0),
+            q: 0.707,
+        },
+    ]
 }
 
 static GLOBAL_CFG: OnceLock<RwLock<GlobalDspConfig>> = OnceLock::new();
@@ -316,17 +339,34 @@ fn biquad_mag_db(c: &BiquadCoeffs, freq_hz: f64, sample_rate: f64) -> f64 {
 }
 
 /// Computes exact Auto-Preamp in dB (matching Music.app's `eo()` over 480 log-spaced frequencies 20..20k Hz).
-fn compute_auto_preamp_db(bands: &[BandSpec], count: usize) -> f64 {
+fn compute_auto_preamp_db(
+    eq_enabled: bool,
+    bands: &[BandSpec],
+    count: usize,
+    bass_db: f64,
+    treble_db: f64,
+) -> f64 {
     let sr = 48000.0;
-    let mut coeffs = [BiquadCoeffs::default(); MAX_EQ_BANDS];
-    let mut any_active = false;
-    for i in 0..count.min(MAX_EQ_BANDS) {
-        coeffs[i] = compute_biquad_coeffs(&bands[i], sr);
-        if coeffs[i].active {
-            any_active = true;
+    let mut coeffs = [BiquadCoeffs::default(); MAX_EQ_BANDS + 2];
+    let mut active_cnt = 0usize;
+    if eq_enabled {
+        for i in 0..count.min(MAX_EQ_BANDS) {
+            let c = compute_biquad_coeffs(&bands[i], sr);
+            if c.active {
+                coeffs[active_cnt] = c;
+                active_cnt += 1;
+            }
         }
     }
-    if !any_active {
+    let tone = make_tone_specs(bass_db, treble_db);
+    for t in &tone {
+        let c = compute_biquad_coeffs(t, sr);
+        if c.active {
+            coeffs[active_cnt] = c;
+            active_cnt += 1;
+        }
+    }
+    if active_cnt == 0 {
         return 0.0;
     }
     let mut max_boost = 0.0_f64;
@@ -335,10 +375,8 @@ fn compute_auto_preamp_db(bands: &[BandSpec], count: usize) -> f64 {
     for p in 0..N_PTS {
         let f = 20.0 * ((p as f64) * log_ratio).exp();
         let mut sum_db = 0.0;
-        for c in &coeffs[..count.min(MAX_EQ_BANDS)] {
-            if c.active {
-                sum_db += biquad_mag_db(c, f, sr);
-            }
+        for c in &coeffs[..active_cnt] {
+            sum_db += biquad_mag_db(c, f, sr);
         }
         if sum_db > max_boost {
             max_boost = sum_db;
@@ -350,6 +388,31 @@ fn compute_auto_preamp_db(bands: &[BandSpec], count: usize) -> f64 {
         let neg = -((max_boost * 10.0).ceil() * 0.1);
         neg.clamp(-24.0, 0.0)
     }
+}
+
+fn publish_global_cfg(g: &mut GlobalDspConfig) -> i32 {
+    let tone_active = g.bass_boost_db.abs() >= 0.05 || g.treble_boost_db.abs() >= 0.05;
+    let auto_offset = if g.auto_preamp && (g.eq_enabled || tone_active) {
+        compute_auto_preamp_db(
+            g.eq_enabled,
+            &g.bands,
+            g.band_count,
+            g.bass_boost_db,
+            g.treble_boost_db,
+        )
+    } else {
+        0.0
+    };
+    let eff_pre = (g.manual_preamp_db + auto_offset).clamp(-24.0, 12.0);
+    g.effective_preamp_db = eff_pre;
+    let eff_tenths = (eff_pre * 10.0).round() as i32;
+    EFFECTIVE_PREAMP_TENTHS.store(eff_tenths, Ordering::Relaxed);
+    POST_PROC_ACTIVE.store(
+        g.eq_enabled || tone_active || eff_pre.abs() > 0.05,
+        Ordering::Release,
+    );
+    DSP_CONFIG_GEN.fetch_add(1, Ordering::Release);
+    eff_tenths
 }
 
 #[derive(Clone, Copy, Default)]
@@ -655,14 +718,16 @@ struct ResamplerState {
     downsample_ratio_key: u64,
     downsample_lut: Option<Box<[[f64; SINC_TAPS]; SINC_PHASES]>>,
 
-    // Live Pro EQ / Preamp / Lookahead Limiter state
+    // Live Pro EQ / Tone Boost / Preamp / Lookahead Limiter state
     cfg_gen: u64,
     eq_rate: i32,
     eq_enabled: bool,
+    tone_active: bool,
     limiter_enabled: bool,
     preamp_lin: f64,
     band_count: usize,
     bands: [BiquadBand; MAX_EQ_BANDS],
+    tone_bands: [BiquadBand; 2],
     limiter: LookaheadLimiter,
 }
 
@@ -680,10 +745,12 @@ impl ResamplerState {
             cfg_gen: 0,
             eq_rate: 0,
             eq_enabled: false,
+            tone_active: false,
             limiter_enabled: true,
             preamp_lin: 1.0,
             band_count: GRAPHIC_BANDS,
             bands: [BiquadBand::default(); MAX_EQ_BANDS],
+            tone_bands: [BiquadBand::default(); 2],
             limiter: LookaheadLimiter::new(),
         }
     }
@@ -693,6 +760,9 @@ impl ResamplerState {
         self.phase = 0.0;
         self.history = [[0.0; 8]; SINC_TAPS];
         for b in &mut self.bands {
+            b.reset_state();
+        }
+        for b in &mut self.tone_bands {
             b.reset_state();
         }
         self.limiter.reset();
@@ -721,6 +791,14 @@ impl ResamplerState {
                 self.bands[i].reset_state();
             }
         }
+        let tone_specs = make_tone_specs(cfg.bass_boost_db, cfg.treble_boost_db);
+        for i in 0..2 {
+            self.tone_bands[i].configure(&tone_specs[i], sr);
+            if rate_changed {
+                self.tone_bands[i].reset_state();
+            }
+        }
+        self.tone_active = self.tone_bands[0].c.active || self.tone_bands[1].c.active;
         self.limiter.configure(out_rate, cfg.ceiling_db);
         if lim_toggled && !cfg.limiter_enabled {
             self.limiter.reset();
@@ -731,10 +809,10 @@ impl ResamplerState {
 
     #[inline(always)]
     fn is_post_proc_needed(&self) -> bool {
-        self.eq_enabled || (self.preamp_lin - 1.0).abs() > 1e-4
+        self.eq_enabled || self.tone_active || (self.preamp_lin - 1.0).abs() > 1e-4
     }
 
-    /// Applies Pro 16-band NEON f64x2 Biquad EQ + Effective Preamp + 3.0ms Lookahead True-Peak Limiter.
+    /// Applies Pro 16-band NEON f64x2 Biquad EQ + Bass/Treble Shelf Boost + Effective Preamp + 3.0ms Lookahead True-Peak Limiter.
     fn apply_eq_and_limiter(&mut self, buf: &mut [f64], frames: usize, ch: usize) {
         let preamp = self.preamp_lin;
         let has_preamp = (preamp - 1.0).abs() > 1e-4;
@@ -750,6 +828,31 @@ impl ResamplerState {
                     for f in 0..frames {
                         let ptr = p.add(f * 2);
                         vst1q_f64(ptr, vmulq_f64(vld1q_f64(ptr), pv));
+                    }
+                }
+                if self.tone_active {
+                    for band in &mut self.tone_bands {
+                        if !band.c.active {
+                            continue;
+                        }
+                        let b0 = vdupq_n_f64(band.c.b0);
+                        let b1 = vdupq_n_f64(band.c.b1);
+                        let b2 = vdupq_n_f64(band.c.b2);
+                        let na1 = vdupq_n_f64(-band.c.a1);
+                        let na2 = vdupq_n_f64(-band.c.a2);
+                        let mut z1 = vld1q_f64(band.z1.as_ptr());
+                        let mut z2 = vld1q_f64(band.z2.as_ptr());
+
+                        for f in 0..frames {
+                            let ptr = p.add(f * 2);
+                            let x = vld1q_f64(ptr);
+                            let y = vfmaq_f64(z1, b0, x);
+                            z1 = vfmaq_f64(vfmaq_f64(z2, b1, x), na1, y);
+                            z2 = vfmaq_f64(vmulq_f64(b2, x), na2, y);
+                            vst1q_f64(ptr, y);
+                        }
+                        vst1q_f64(band.z1.as_mut_ptr(), z1);
+                        vst1q_f64(band.z2.as_mut_ptr(), z2);
                     }
                 }
                 if self.eq_enabled {
@@ -790,6 +893,23 @@ impl ResamplerState {
         if has_preamp {
             for s in buf[..frames * ch].iter_mut() {
                 *s *= preamp;
+            }
+        }
+        if self.tone_active {
+            for band in &mut self.tone_bands {
+                if !band.c.active {
+                    continue;
+                }
+                for f in 0..frames {
+                    let base = f * ch;
+                    for c in 0..ch {
+                        let x = buf[base + c];
+                        let y = band.c.b0 * x + band.z1[c];
+                        band.z1[c] = band.c.b1 * x - band.c.a1 * y + band.z2[c];
+                        band.z2[c] = band.c.b2 * x - band.c.a2 * y;
+                        buf[base + c] = y;
+                    }
+                }
             }
         }
         if self.eq_enabled {
@@ -1380,13 +1500,29 @@ pub unsafe extern "C" fn Java_ru_yandex_music_uncensored_LyudskoeRustBridge_nati
         g.limiter_enabled = lim_on;
         g.ceiling_db = -0.3;
         g.manual_preamp_db = pre;
-        g.effective_preamp_db = pre;
         g.band_count = GRAPHIC_BANDS;
         g.bands = specs;
+        publish_global_cfg(&mut g);
     }
-    EFFECTIVE_PREAMP_TENTHS.store((pre * 10.0).round() as i32, Ordering::Relaxed);
-    POST_PROC_ACTIVE.store(eq_on || pre.abs() > 0.05, Ordering::Release);
-    DSP_CONFIG_GEN.fetch_add(1, Ordering::Release);
+}
+
+/// Independent Bass Boost (100 Hz LowShelf) + Treble Boost (8 kHz HighShelf) in tenths of dB (-120..+120).
+#[no_mangle]
+pub unsafe extern "C" fn Java_ru_yandex_music_uncensored_LyudskoeRustBridge_nativeDspSetToneBoost(
+    _env: *mut JNIEnv,
+    _cls: jclass,
+    bass_tenths: jint,
+    treble_tenths: jint,
+) -> jint {
+    let bass_db = ((bass_tenths as f64) * 0.1).clamp(-12.0, 12.0);
+    let treble_db = ((treble_tenths as f64) * 0.1).clamp(-12.0, 12.0);
+    if let Ok(mut g) = global_cfg().write() {
+        g.bass_boost_db = bass_db;
+        g.treble_boost_db = treble_db;
+        publish_global_cfg(&mut g)
+    } else {
+        EFFECTIVE_PREAMP_TENTHS.load(Ordering::Relaxed)
+    }
 }
 
 /// Full Pro Parametric / Graphic EQ + Auto-Preamp + Lookahead True-Peak Limiter config (Music.app architecture).
@@ -1435,29 +1571,18 @@ pub unsafe extern "C" fn Java_ru_yandex_music_uncensored_LyudskoeRustBridge_nati
     let ceil_db = (ceiling_db as f64).clamp(-6.0, -0.05);
     let man_pre = (manual_preamp_db as f64).clamp(-24.0, 12.0);
 
-    let auto_offset = if eq_on && auto_pre {
-        compute_auto_preamp_db(&specs, count)
-    } else {
-        0.0
-    };
-    let eff_pre = (man_pre + auto_offset).clamp(-24.0, 12.0);
-    let eff_tenths = (eff_pre * 10.0).round() as i32;
-
     if let Ok(mut g) = global_cfg().write() {
         g.eq_enabled = eq_on;
         g.auto_preamp = auto_pre;
         g.limiter_enabled = lim_on;
         g.ceiling_db = ceil_db;
         g.manual_preamp_db = man_pre;
-        g.effective_preamp_db = eff_pre;
         g.band_count = count;
         g.bands = specs;
+        publish_global_cfg(&mut g)
+    } else {
+        EFFECTIVE_PREAMP_TENTHS.load(Ordering::Relaxed)
     }
-
-    EFFECTIVE_PREAMP_TENTHS.store(eff_tenths, Ordering::Relaxed);
-    POST_PROC_ACTIVE.store(eq_on || eff_pre.abs() > 0.05, Ordering::Release);
-    DSP_CONFIG_GEN.fetch_add(1, Ordering::Release);
-    eff_tenths
 }
 
 /// Computes `num_points` log-spaced frequency response values (20 Hz .. 20 kHz) in dB for UI graph!
@@ -1475,12 +1600,22 @@ pub unsafe extern "C" fn Java_ru_yandex_music_uncensored_LyudskoeRustBridge_nati
     for i in 0..count {
         coeffs[i] = compute_biquad_coeffs(&cfg.bands[i], sr);
     }
+    let tone_specs = make_tone_specs(cfg.bass_boost_db, cfg.treble_boost_db);
+    let tone_coeffs = [
+        compute_biquad_coeffs(&tone_specs[0], sr),
+        compute_biquad_coeffs(&tone_specs[1], sr),
+    ];
     let mut out = vec![0.0_f32; n];
     let log_step = (1000.0_f64).ln() / ((n - 1) as f64);
     for p in 0..n {
         let f = 20.0 * ((p as f64) * log_step).exp();
         let mut sum_db = 0.0;
         for c in &coeffs[..count] {
+            if c.active {
+                sum_db += biquad_mag_db(c, f, sr);
+            }
+        }
+        for c in &tone_coeffs {
             if c.active {
                 sum_db += biquad_mag_db(c, f, sr);
             }

@@ -1,14 +1,14 @@
 {
-  "managerVersionCode": 12,
-  "managerVersionName": "2.7.0",
+  "managerVersionCode": 15,
+  "managerVersionName": "2.8.0",
   "releaseTag": "v2026.11.4",
-  "releaseName": "ЛЮДСКОЕ Manager v2.7.0 + патч 2026.11.4-r8 (Rust-ядро, Pro EQ, Apple Music / ColorOS 16 / Liquid Glass)",
+  "releaseName": "ЛЮДСКОЕ Manager v2.8.0 + патч 2026.11.4-r10 (Универсальный полный патчер для любых версий ЯМ, Rust DSP + буст частот, Liquid Glass)",
   "managerApkName": "LyudskoeManager.apk",
   "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/LyudskoeManager.apk",
-  "managerApkSizeBytes": 32681345,
-  "patchRevision": "2026.11.4-r8",
+  "managerApkSizeBytes": 32775553,
+  "patchRevision": "2026.11.4-r10",
   "lyudAssetName": "lyudskoe-patch-2026.11.4.lyud",
   "lyudDownloadUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/lyudskoe-patch-2026.11.4.lyud",
-  "lyudSizeBytes": 13921652,
-  "changelog": "• Полный перевод аудиоядра, ресемплера (Float64 NEON Catmull-4 / Sinc), DSP и каталога 3355+ треков на нативный Rust (liblyudskoe_hires.so) + ускоренная загрузка главной (OkHttp + skeleton cache-first)\n• Pro 10-полосный параметрический эквалайзер 64-bit (Rust NEON) с нативным True-Peak Look-Ahead лимитером без искажений на пиках\n• Нативная тема Apple Music / ColorOS 16 / OxygenOS 16: полноширинная обложка с зеркальным прогрессивным размытием и коническое свечение полосы прогресса (ConicLight)\n• Жидкое стекло (AGSL Liquid Glass): линза под пальцем без ореола (64dp), стеклянная капсула нижней панели с динамической каплей (точное центрирование на главной и в настройках), iOS overscroll\n• Настраиваемый тактильный отклик (Haptics) с привязкой к реальному движению скролла и перемотки\n• Бесшовное обновление 1-в-1 поверх старых версий ЛЮДСКОЕ (полный оверлей 300 классов + встроенный .lyud) без потери аккаунта и локальной базы лайков"
+  "lyudSizeBytes": 13937334,
+  "changelog": "• Универсальный патчер v2.8.0 (проверен на бете 2026.12.2 и 2026.11.4): полная нативная секция «ЛЮДСКОЕ» в настройках, Hi-Res Direct AudioTrack, 64-bit Rust NEON DSP / Pro EQ / буст баса и верхов, тема Apple Music, независимый шрифт SF Pro, цвет кнопок, жидкие капли, искажения от наклона и Haptics работают на ЛЮБОЙ версии Яндекс Музыки из маркета\n• Буст частот (LowShelf 100 Гц / HighShelf 8 кГц, -12..+12 дБ) в 64-bit Rust DSP с авто-преампом и True-Peak лимитером\n• Починен кроссфейд без запинок (быстрый Direct-слот + lock-free фейд)\n• Раздельные переключатели: шрифт, цвет кнопок (6 пресетов + Авто), AGSL-искажения, жидкие капли на обложке, искажения по краям от наклона (без статичной точки), отдельный мастер-переключатель Haptics\n• Починена читаемость на белых обложках, экран исполнителя (без залипания блюра и багов мини-плеера) и диалог «Внешний вид и эффекты» на всю ширину\n• Стартовое окно со ссылкой на ЛЮДСКОЕ Manager при первом запуске"
 }

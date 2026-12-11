@@ -52,10 +52,14 @@ object UniversalYandexPatcher {
 
     private const val MANAGER_CLS = "Lru/yandex/music/uncensored/UnCensoredManager;"
     private const val BRIDGE_CLS = "Lru/yandex/music/uncensored/UniversalBridge;"
+    private const val LIQUID_CLS = "Lru/yandex/music/uncensored/LyudskoeLiquidEngine;"
     private const val TRACK_CLS = "Lru/yandex/music/data/audio/Track;"
     private const val COMPOSITE_TRACK_ID_CLS = "Lru/yandex/music/data/audio/CompositeTrackId;"
     private const val PLAYLIST_ID_ARG_CLS = "Lcom/yandex/music/screen/playlist/api/PlaylistScreenApi\$PlaylistIdArg;"
     private const val LYRICS_TRACK_INFO_CLS = "Lcom/yandex/music/shared/lyrics/api/LyricsReportBundle\$TrackInfo;"
+    private const val FRAGMENT_CLS = "Landroidx/fragment/app/Fragment;"
+    private const val RECYCLERVIEW_CLS = "Landroidx/recyclerview/widget/RecyclerView;"
+    private const val BOTTOM_TABS_CLS = "Lcom/yandex/music/design/components/bottomtabs/MusicBottomTabsView;"
 
     data class UniversalAssets(
         val runtimeDex: ByteArray,
@@ -87,7 +91,30 @@ object UniversalYandexPatcher {
         var fallbackItemClass: String? = null,
         var unitClass: String = "Lkotlin/Unit;",
         var unitField: String = "a",
-        val passportStringClasses: MutableSet<String> = LinkedHashSet()
+        val passportStringClasses: MutableSet<String> = LinkedHashSet(),
+        // Full Hi-Res Audio + Rust 64-bit DSP / Pro EQ + Theme + Liquid Glass + Native Settings
+        var audioTrackBuilderClass: String? = null,
+        var audioTrackBuilderMethod: String? = null,
+        var audioProcessorIface: String? = null,
+        var audioProcessorChainClass: String? = null,
+        val equalizerClickClasses: MutableSet<String> = LinkedHashSet(),
+        var settingsRowClass: String? = null,
+        var settingsToggleMethod: String? = null,
+        var settingsClickMethod: String? = null,
+        var settingsHeaderMethod: String? = null,
+        var modifierIface: String? = null,
+        var composerIface: String? = null,
+        var settingsAboutClass: String? = null,
+        var settingsAboutMethod: String? = null,
+        var colorResourceClass: String? = null,
+        var colorResourceMethod: String? = null,
+        var fontProviderClass: String? = null,
+        var fontFamilyClass: String? = null,
+        var textStyleClass: String? = null,
+        var composeScrollClass: String? = null,
+        val edgePullClasses: MutableSet<String> = LinkedHashSet(),
+        val mediaSessionCreateClasses: MutableSet<String> = LinkedHashSet(),
+        val mediaSessionSetMetaClasses: MutableSet<String> = LinkedHashSet()
     )
 
     fun patchAnyBaseApk(
@@ -120,14 +147,14 @@ object UniversalYandexPatcher {
                 scanDexPass1(dex, discovery)
             }
 
-            // PASS 1B: Secondary scan for Encryption.None singleton + FileInfo class (now that enc/codec/quality types are known)
-            if (discovery.encInterfaceType != null) {
-                for (dexName in dexNames) {
-                    val dexBytes = baseZip.getInputStream(baseZip.getEntry(dexName)).use { it.readBytes() }
-                    val dex = DexBackedDexFile(opcodes, dexBytes)
-                    scanDexPass1B(dex, discovery)
-                }
+            // PASS 1B: Secondary scan for Encryption.None, FileInfo, BaseAudioProcessor, DefaultAudioProcessorChain,
+            // Modifier.Companion, SettingsAbout, and colorResource (now that Pass 1 types are known)
+            for (dexName in dexNames) {
+                val dexBytes = baseZip.getInputStream(baseZip.getEntry(dexName)).use { it.readBytes() }
+                val dex = DexBackedDexFile(opcodes, dexBytes)
+                scanDexPass1B(dex, discovery)
             }
+            discovery.config.setProperty("kotlin.unitField", discovery.unitField)
 
             // Determine set of target class descriptors to rewrite & move to classes{N+1}.dex
             val targetsToRewrite = LinkedHashSet<String>().apply {
@@ -138,11 +165,24 @@ object UniversalYandexPatcher {
                 addAll(discovery.passportStringClasses)
                 if (!safeModeOnly) {
                     add("Lru/yandex/music/catalog/playlist/screen/PlaylistScreenActivity;")
+                    add(FRAGMENT_CLS)
+                    add(RECYCLERVIEW_CLS)
+                    add(BOTTOM_TABS_CLS)
                     discovery.appMetricaClass?.let { add(it) }
                     discovery.collectionEmitClass?.let { add(it) }
                     discovery.playlistLoaderClass?.let { add(it) }
                     discovery.likesCenterClass?.let { add(it) }
                     discovery.fallbackItemClass?.let { add(it) }
+                    discovery.audioTrackBuilderClass?.let { add(it) }
+                    discovery.audioProcessorChainClass?.let { add(it) }
+                    addAll(discovery.equalizerClickClasses)
+                    discovery.settingsAboutClass?.let { add(it) }
+                    discovery.colorResourceClass?.let { add(it) }
+                    discovery.fontProviderClass?.let { add(it) }
+                    discovery.composeScrollClass?.let { add(it) }
+                    addAll(discovery.edgePullClasses)
+                    addAll(discovery.mediaSessionCreateClasses)
+                    addAll(discovery.mediaSessionSetMetaClasses)
                 }
             }
 
@@ -331,11 +371,156 @@ object UniversalYandexPatcher {
     private fun scanDexPass1(dex: DexBackedDexFile, d: Discovery) {
         for (cls in dex.classes) {
             val type = cls.type
+            if (type.startsWith("Lru/yandex/music/uncensored/")) continue
 
             // Detect kotlin.Unit singleton field name (a or INSTANCE)
             if (type == "Lkotlin/Unit;") {
                 val sf = cls.staticFields.firstOrNull { it.type == "Lkotlin/Unit;" }
                 if (sf != null) d.unitField = sf.name
+            }
+
+            // Detect Compose mutableStateOf(Object) -> MutableState
+            if (d.config.getProperty("composeMutableState.class") == null && type.startsWith("Landroidx/compose/runtime/")) {
+                for (m in cls.directMethods) {
+                    val p = m.parameterTypes
+                    if (m.name != "<init>" && m.name != "<clinit>" &&
+                        (m.accessFlags and 0x8) != 0 &&
+                        p.size == 1 && p[0].toString() == "Ljava/lang/Object;" &&
+                        m.returnType.startsWith("L") && m.returnType != "Ljava/lang/Object;"
+                    ) {
+                        d.config.setProperty("composeMutableState.class", descToClassName(type))
+                        d.config.setProperty("composeMutableState.method", m.name)
+                        break
+                    }
+                }
+            }
+
+            // Detect ExoPlayer AudioProcessor interface structurally
+            if (d.audioProcessorIface == null && (cls.accessFlags and 0x200) != 0) {
+                val hasEmptyBuf = cls.staticFields.any { it.type == "Ljava/nio/ByteBuffer;" }
+                if (hasEmptyBuf) {
+                    val vms = cls.virtualMethods.toList()
+                    val hasFlush = vms.any { it.name == "flush" && it.parameterTypes.isEmpty() && it.returnType == "V" }
+                    val hasReset = vms.any { it.name == "reset" && it.parameterTypes.isEmpty() && it.returnType == "V" }
+                    val hasQueueIn = vms.any { it.parameterTypes.size == 1 && it.parameterTypes[0].toString() == "Ljava/nio/ByteBuffer;" && it.returnType == "V" }
+                    val hasGetOut = vms.any { it.parameterTypes.isEmpty() && it.returnType == "Ljava/nio/ByteBuffer;" }
+                    val boolCount = vms.count { it.parameterTypes.isEmpty() && it.returnType == "Z" }
+                    if (hasFlush && hasReset && hasQueueIn && hasGetOut && boolCount == 2) {
+                        d.audioProcessorIface = type
+                    }
+                }
+            }
+
+            // Detect Settings Row Composables (Toggle + Click + Header on same class)
+            if (d.settingsRowClass == null) {
+                val toggleM = cls.directMethods.firstOrNull { m ->
+                    val p = m.parameterTypes
+                    (m.accessFlags and 0x8) != 0 && m.returnType == "V" && p.size == 7 &&
+                        p[0].toString() == "Ljava/lang/String;" &&
+                        p[1].toString() == "Ljava/lang/String;" &&
+                        p[2].toString() == "Z" &&
+                        p[3].toString() == "Lkotlin/jvm/functions/Function1;" &&
+                        p[4].toString().startsWith("L") &&
+                        p[5].toString().startsWith("L") &&
+                        p[6].toString() == "I"
+                }
+                if (toggleM != null) {
+                    val modType = toggleM.parameterTypes[4].toString()
+                    val compType = toggleM.parameterTypes[5].toString()
+                    val clickM = cls.directMethods.firstOrNull { m ->
+                        val p = m.parameterTypes
+                        (m.accessFlags and 0x8) != 0 && m.returnType == "V" && p.size == 8 &&
+                            p[0].toString() == "Ljava/lang/String;" &&
+                            p[1].toString() == "Ljava/lang/String;" &&
+                            p[2].toString() == "Lkotlin/jvm/functions/Function0;" &&
+                            p[3].toString() == modType &&
+                            p[4].toString() == "Ljava/lang/Integer;" &&
+                            p[5].toString() == compType &&
+                            p[6].toString() == "I" &&
+                            p[7].toString() == "I"
+                    }
+                    val headerM = cls.directMethods.firstOrNull { m ->
+                        val p = m.parameterTypes
+                        (m.accessFlags and 0x8) != 0 && m.returnType == "V" && p.size == 4 &&
+                            p[0].toString() == "I" &&
+                            p[1].toString() == compType &&
+                            p[2].toString() == modType &&
+                            p[3].toString() == "Ljava/lang/String;"
+                    }
+                    if (clickM != null && headerM != null) {
+                        d.settingsRowClass = type
+                        d.settingsToggleMethod = toggleM.name
+                        d.settingsClickMethod = clickM.name
+                        d.settingsHeaderMethod = headerM.name
+                        d.modifierIface = modType
+                        d.composerIface = compType
+                        d.config.setProperty("settingsRow.class", descToClassName(type))
+                        d.config.setProperty("settingsRow.toggleMethod", toggleM.name)
+                        d.config.setProperty("settingsRow.clickMethod", clickM.name)
+                        d.config.setProperty("settingsRow.headerMethod", headerM.name)
+                    }
+                }
+            }
+
+            // Detect Typography / FontProvider class (0 instance fields, 11..18 static no-arg methods returning same TextStyle)
+            if (d.fontProviderClass == null && cls.instanceFields.none()) {
+                val sfCount = cls.staticFields.count()
+                if (sfCount in 1..10) {
+                    val noArgStatics = cls.directMethods.filter {
+                        (it.accessFlags and 0x8) != 0 &&
+                            it.name != "<clinit>" &&
+                            it.parameterTypes.isEmpty() &&
+                            it.returnType.startsWith("L")
+                    }
+                    if (noArgStatics.size in 11..18) {
+                        val rt = noArgStatics.first().returnType
+                        if (noArgStatics.all { it.returnType == rt }) {
+                            // Verify constructor call has FontFamily at param index 5
+                            val firstImpl = noArgStatics.first().implementation
+                            val fontFam = firstImpl?.instructions?.firstNotNullOfOrNull { ins ->
+                                if ((ins.opcode == Opcode.INVOKE_DIRECT || ins.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                                    ins is ReferenceInstruction
+                                ) {
+                                    val mr = ins.reference as MethodReference
+                                    if (mr.definingClass == rt && mr.name == "<init>" && mr.parameterTypes.size >= 10 &&
+                                        mr.parameterTypes[0].toString() == "J" && mr.parameterTypes[1].toString() == "J" &&
+                                        mr.parameterTypes[5].toString().startsWith("L")
+                                    ) {
+                                        mr.parameterTypes[5].toString()
+                                    } else null
+                                } else null
+                            }
+                            if (fontFam != null) {
+                                d.fontProviderClass = type
+                                d.textStyleClass = rt
+                                d.fontFamilyClass = fontFam
+                                d.config.setProperty("fontFamily.class", descToClassName(fontFam))
+                                d.config.setProperty("fontFamily.sansField", "b")
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Detect Compose ScrollableState.dispatchRawDelta(F)F implementation
+            if (d.composeScrollClass == null &&
+                cls.superclass == "Ljava/lang/Object;" &&
+                cls.interfaces.size == 1 &&
+                cls.instanceFields.count() == 1 &&
+                cls.virtualMethods.count() == 1
+            ) {
+                val vm = cls.virtualMethods.first()
+                if (vm.parameterTypes.size == 1 && vm.parameterTypes[0].toString() == "F" && vm.returnType == "F") {
+                    val callsFloatValueOf = vm.implementation?.instructions?.any { ins ->
+                        ins is ReferenceInstruction && ins.reference is MethodReference &&
+                            (ins.reference as MethodReference).let {
+                                it.definingClass == "Ljava/lang/Float;" && it.name == "valueOf"
+                            }
+                    } == true
+                    if (callsFloatValueOf) {
+                        d.composeScrollClass = type
+                    }
+                }
             }
 
             // Detect Passport hardcoded string constant
@@ -360,7 +545,7 @@ object UniversalYandexPatcher {
                 }
             }
 
-            // Fast string scan across methods
+            // Fast string & method-reference scan across methods
             var hasTrackDownloadData = false
             var hasRetryCheckFail = false
             var hasLyricsSecret = false
@@ -369,9 +554,20 @@ object UniversalYandexPatcher {
             var hasLikesCenter1 = false
             var hasLikesCenter2 = false
             var hasFallbackItem = false
+            var hasEqIntentStr = false
 
             for (m in cls.methods) {
                 val impl = m.implementation ?: continue
+                val mParams = m.parameterTypes
+                val isEdgeSig = (m.accessFlags and 0x8) != 0 && m.returnType == "F" &&
+                    mParams.size == 3 && mParams[0].toString() == "Landroid/widget/EdgeEffect;" &&
+                    mParams[1].toString() == "F" && mParams[2].toString() == "F"
+                val isMediaCreateSig = m.returnType == "Landroid/media/session/MediaSession;"
+                val isMediaSetMetaSig = m.returnType == "V" && mParams.size == 1 &&
+                    mParams[0].toString().contains("MediaMetadata")
+                val isAtBuilderSig = m.returnType == "Landroid/media/AudioTrack;" &&
+                    mParams.size == 3 && mParams[2].toString() == "I"
+
                 for (ins in impl.instructions) {
                     if (ins.opcode == Opcode.CONST_STRING || ins.opcode == Opcode.CONST_STRING_JUMBO) {
                         val s = ((ins as ReferenceInstruction).reference as StringReference).string
@@ -380,10 +576,25 @@ object UniversalYandexPatcher {
                             s == "RetryCheckFail" -> hasRetryCheckFail = true
                             s == "p93jhgh689SBReK6ghtw62" -> hasLyricsSecret = true
                             s == "Session auto tracking enabled" -> hasAppMetricaStr = true
-                            s == "onArtistsTopOnboardingActionClicked" -> hasCollectionEmitStr = true
+                            s.startsWith("onArtistsTopOnboardingActionClicked") -> hasCollectionEmitStr = true
                             s == "TrackLikesCenterImpl" -> hasLikesCenter1 = true
                             s == "Initializing track likes from DB" -> hasLikesCenter2 = true
                             s.startsWith("[connect][key-not-found] FallbackItem(playableId=") -> hasFallbackItem = true
+                            s == "android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" -> hasEqIntentStr = true
+                        }
+                    } else if (ins is ReferenceInstruction && ins.reference is MethodReference) {
+                        val mr = ins.reference as MethodReference
+                        if (isAtBuilderSig && d.audioTrackBuilderClass == null &&
+                            mr.definingClass == "Landroid/media/AudioTrack\$Builder;" && mr.name == "build"
+                        ) {
+                            d.audioTrackBuilderClass = type
+                            d.audioTrackBuilderMethod = m.name
+                        } else if (isEdgeSig && mr.definingClass == "Landroid/widget/EdgeEffect;" && mr.name == "onPullDistance") {
+                            d.edgePullClasses.add(type)
+                        } else if (isMediaCreateSig && mr.definingClass == "Landroid/media/session/MediaSession;" && mr.name == "<init>") {
+                            d.mediaSessionCreateClasses.add(type)
+                        } else if (isMediaSetMetaSig && mr.definingClass == "Landroid/media/session/MediaSession;" && mr.name == "setMetadata") {
+                            d.mediaSessionSetMetaClasses.add(type)
                         }
                     }
                 }
@@ -414,6 +625,9 @@ object UniversalYandexPatcher {
             if (hasFallbackItem && d.fallbackItemClass == null) {
                 d.fallbackItemClass = type
             }
+            if (hasEqIntentStr) {
+                d.equalizerClickClasses.add(type)
+            }
         }
     }
 
@@ -421,8 +635,17 @@ object UniversalYandexPatcher {
         val encIface = d.encInterfaceType
         val qualType = d.qualityType
         val codecType = d.codecEnumType
+        val apIface = d.audioProcessorIface
+        val apArrayType = apIface?.let { "[$it" }
+        val modIface = d.modifierIface
+        val compIface = d.composerIface
+        val rowCls = d.settingsRowClass
+        val toggleName = d.settingsToggleMethod
+        val clickName = d.settingsClickMethod
 
         for (cls in dex.classes) {
+            if (cls.type.startsWith("Lru/yandex/music/uncensored/")) continue
+
             // Find Encryption.None singleton (implements encIface or extends encIface, 0 instance fields, 1 static self-field)
             if (encIface != null && d.config.getProperty("noneEncryption.class") == null) {
                 val matchesEnc = cls.superclass == encIface || cls.interfaces.contains(encIface)
@@ -457,6 +680,96 @@ object UniversalYandexPatcher {
                 }
                 if (majorField != null) {
                     d.config.setProperty("lyricsMajor.class", descToClassName(majorField.type))
+                }
+            }
+
+            // Find BaseAudioProcessor (abstract class implementing AudioProcessor) to map isActive vs isEnded
+            if (apIface != null && d.config.getProperty("audioProcessor.isActive") == null &&
+                (cls.accessFlags and 0x400) != 0 && cls.interfaces.contains(apIface)
+            ) {
+                val boolMethods = cls.virtualMethods.filter { it.parameterTypes.isEmpty() && it.returnType == "Z" }.toList()
+                if (boolMethods.size == 2) {
+                    val endedM = boolMethods.firstOrNull { m ->
+                        m.implementation?.instructions?.any { it.opcode == Opcode.IGET_BOOLEAN } == true
+                    }
+                    val activeM = boolMethods.firstOrNull { it != endedM }
+                    if (endedM != null && activeM != null) {
+                        d.config.setProperty("audioProcessor.isActive", activeM.name)
+                        d.config.setProperty("audioProcessor.isEnded", endedM.name)
+                    }
+                }
+            }
+
+            // Find DefaultAudioProcessorChain.<init>([L<AudioProcessor>;)V calling System.arraycopy
+            if (apArrayType != null && d.audioProcessorChainClass == null) {
+                val hasChainCtor = cls.directMethods.any { m ->
+                    m.name == "<init>" && m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == apArrayType &&
+                        m.implementation?.instructions?.any { ins ->
+                            ins is ReferenceInstruction && ins.reference is MethodReference &&
+                                (ins.reference as MethodReference).let {
+                                    it.definingClass == "Ljava/lang/System;" && it.name == "arraycopy"
+                                }
+                        } == true
+                }
+                if (hasChainCtor) {
+                    d.audioProcessorChainClass = cls.type
+                }
+            }
+
+            // Find Modifier.Companion (implements modifierIface, 0 instance fields, 1 static self-field)
+            if (modIface != null && d.config.getProperty("modifier.companionClass") == null &&
+                cls.interfaces.contains(modIface) && cls.instanceFields.none()
+            ) {
+                val sf = cls.staticFields.firstOrNull { it.type == cls.type }
+                if (sf != null) {
+                    d.config.setProperty("modifier.companionClass", descToClassName(cls.type))
+                    d.config.setProperty("modifier.companionField", sf.name)
+                }
+            }
+
+            // Find SettingsAbout section composable (calls SettingsToggleRow 1x and SettingsClickRow 3x)
+            if (rowCls != null && toggleName != null && clickName != null && d.settingsAboutClass == null) {
+                for (m in cls.directMethods) {
+                    if ((m.accessFlags and 0x8) == 0 || m.returnType != "V") continue
+                    val impl = m.implementation ?: continue
+                    var toggleHits = 0
+                    var clickHits = 0
+                    for (ins in impl.instructions) {
+                        if ((ins.opcode == Opcode.INVOKE_STATIC || ins.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                            ins is ReferenceInstruction && ins.reference is MethodReference
+                        ) {
+                            val mr = ins.reference as MethodReference
+                            if (mr.definingClass == rowCls) {
+                                if (mr.name == toggleName) toggleHits++
+                                else if (mr.name == clickName) clickHits++
+                            }
+                        }
+                    }
+                    if (toggleHits == 1 && clickHits == 3) {
+                        d.settingsAboutClass = cls.type
+                        d.settingsAboutMethod = m.name
+                        break
+                    }
+                }
+            }
+
+            // Find Compose colorResource(I, Composer)J calling getColor
+            if (compIface != null && d.colorResourceClass == null) {
+                for (m in cls.directMethods) {
+                    val p = m.parameterTypes
+                    if ((m.accessFlags and 0x8) != 0 && m.returnType == "J" &&
+                        p.size == 2 && p[0].toString() == "I" && p[1].toString() == compIface
+                    ) {
+                        val callsGetColor = m.implementation?.instructions?.any { ins ->
+                            ins is ReferenceInstruction && ins.reference is MethodReference &&
+                                (ins.reference as MethodReference).name == "getColor"
+                        } == true
+                        if (callsGetColor) {
+                            d.colorResourceClass = cls.type
+                            d.colorResourceMethod = m.name
+                            break
+                        }
+                    }
                 }
             }
         }
@@ -665,6 +978,91 @@ object UniversalYandexPatcher {
                     modified = true
                 }
             }
+            if (type == d.audioProcessorChainClass && m.name == "<init>" &&
+                d.audioProcessorIface != null && m.parameterTypes.size == 1 &&
+                m.parameterTypes[0].toString() == "[${d.audioProcessorIface}"
+            ) {
+                val patched = hookAudioProcessorChainCtor(cur, "[${d.audioProcessorIface}")
+                if (patched != null) {
+                    cur = patched
+                    modified = true
+                    matched.add("RustHiResDSP (${descToClassName(type)})")
+                }
+            }
+            if (type == d.audioTrackBuilderClass && m.name == d.audioTrackBuilderMethod) {
+                val patched = hookAudioTrackBuilder(cur)
+                if (patched != null) {
+                    cur = patched
+                    modified = true
+                    matched.add("HiResAudioTrack (${descToClassName(type)})")
+                }
+            }
+            if (type in d.equalizerClickClasses) {
+                val patched = hookEqualizerClick(cur, d)
+                if (patched != null) {
+                    cur = patched
+                    modified = true
+                    if (matched.none { it.startsWith("ProEqualizerClick") }) {
+                        matched.add("ProEqualizerClick (${descToClassName(type)})")
+                    }
+                }
+            }
+            if (type == d.settingsAboutClass && m.name == d.settingsAboutMethod) {
+                val patched = hookSettingsAbout(cur, d)
+                if (patched != null) {
+                    cur = patched
+                    modified = true
+                    matched.add("NativeSettingsSection (${descToClassName(type)})")
+                }
+            }
+            if (type == d.colorResourceClass && m.name == d.colorResourceMethod) {
+                val patched = hookColorResource(cur)
+                if (patched != null) {
+                    cur = patched
+                    modified = true
+                    matched.add("AppleThemeColors (${descToClassName(type)})")
+                }
+            }
+            if (type == d.fontProviderClass && m.name != "<clinit>" && m.parameterTypes.isEmpty()) {
+                val patched = hookFontProviderMethod(cur, d)
+                if (patched != null) {
+                    cur = patched
+                    modified = true
+                    if (matched.none { it.startsWith("CustomFontProvider") }) {
+                        matched.add("CustomFontProvider (${descToClassName(type)})")
+                    }
+                }
+            }
+            if (type in d.edgePullClasses) {
+                val patched = hookEdgeEffectPull(cur)
+                if (patched != null) {
+                    cur = patched
+                    modified = true
+                    if (matched.none { it.startsWith("LiquidOverscroll") }) {
+                        matched.add("LiquidOverscroll (${descToClassName(type)})")
+                    }
+                }
+            }
+            if (type in d.mediaSessionCreateClasses) {
+                val patched = hookMediaSessionCreate(cur)
+                if (patched != null) {
+                    cur = patched
+                    modified = true
+                    if (matched.none { it.startsWith("MediaSessionCover") }) {
+                        matched.add("MediaSessionCover (${descToClassName(type)})")
+                    }
+                }
+            }
+            if (type == BOTTOM_TABS_CLS && m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == "Ljava/util/List;") {
+                val patched = hookBottomTabsUpdated(cur)
+                if (patched != null) {
+                    cur = patched
+                    modified = true
+                    if (matched.none { it.startsWith("LiquidGlassDock") }) {
+                        matched.add("LiquidGlassDock")
+                    }
+                }
+            }
             cur
         }
 
@@ -685,6 +1083,79 @@ object UniversalYandexPatcher {
                         cur = patched
                         modified = true
                         matched.add("PlaylistScreenActivity (Donate + Settings)")
+                    }
+                }
+                type == FRAGMENT_CLS && m.name == "onResume" && m.parameterTypes.isEmpty() && m.returnType == "V" -> {
+                    val patched = hookFragmentOnResume(cur)
+                    if (patched != null) {
+                        cur = patched
+                        modified = true
+                        matched.add("FragmentTransitions")
+                    }
+                }
+                type == RECYCLERVIEW_CLS && m.name == "dispatchOnScrolled" &&
+                    m.parameterTypes.size == 2 && m.parameterTypes[0].toString() == "I" && m.parameterTypes[1].toString() == "I" -> {
+                    val patched = hookRecyclerScrolled(cur)
+                    if (patched != null) {
+                        cur = patched
+                        modified = true
+                        matched.add("RecyclerScrollHaptics")
+                    }
+                }
+                type == BOTTOM_TABS_CLS && m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == "Ljava/util/List;" -> {
+                    val patched = hookBottomTabsUpdated(cur)
+                    if (patched != null) {
+                        cur = patched
+                        modified = true
+                        if (matched.none { it.startsWith("LiquidGlassDock") }) {
+                            matched.add("LiquidGlassDock")
+                        }
+                    }
+                }
+                type == d.audioTrackBuilderClass && m.name == d.audioTrackBuilderMethod -> {
+                    val patched = hookAudioTrackBuilder(cur)
+                    if (patched != null) {
+                        cur = patched
+                        modified = true
+                        matched.add("HiResAudioTrack (${descToClassName(type)})")
+                    }
+                }
+                type in d.equalizerClickClasses -> {
+                    val patched = hookEqualizerClick(cur, d)
+                    if (patched != null) {
+                        cur = patched
+                        modified = true
+                        if (matched.none { it.startsWith("ProEqualizerClick") }) {
+                            matched.add("ProEqualizerClick (${descToClassName(type)})")
+                        }
+                    }
+                }
+                type == d.composeScrollClass && m.parameterTypes.size == 1 && m.parameterTypes[0].toString() == "F" && m.returnType == "F" -> {
+                    val patched = hookComposeScrollDelta(cur)
+                    if (patched != null) {
+                        cur = patched
+                        modified = true
+                        matched.add("ComposeScrollHaptics (${descToClassName(type)})")
+                    }
+                }
+                type in d.mediaSessionCreateClasses -> {
+                    val patched = hookMediaSessionCreate(cur)
+                    if (patched != null) {
+                        cur = patched
+                        modified = true
+                        if (matched.none { it.startsWith("MediaSessionCover") }) {
+                            matched.add("MediaSessionCover (${descToClassName(type)})")
+                        }
+                    }
+                }
+                type in d.mediaSessionSetMetaClasses -> {
+                    val patched = hookMediaSessionSetMetadata(cur)
+                    if (patched != null) {
+                        cur = patched
+                        modified = true
+                        if (matched.none { it.startsWith("MediaSessionMetadata") }) {
+                            matched.add("MediaSessionMetadata (${descToClassName(type)})")
+                        }
                     }
                 }
                 type == d.retryCheckFailClass -> {
@@ -776,12 +1247,274 @@ object UniversalYandexPatcher {
             BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, reg, 1, methodRef)
         }
 
+    private fun invokeStatic2Consecutive(startReg: Int, methodRef: MethodReference): BuilderInstruction =
+        if (startReg <= 14) {
+            BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, startReg, startReg + 1, 0, 0, 0, methodRef)
+        } else {
+            BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, startReg, 2, methodRef)
+        }
+
     private fun hookYMApplicationOnCreate(m: Method): Method? {
         val origImpl = m.implementation ?: return null
         val mut = MutableMethodImplementation(origImpl)
         val p0 = mut.registerCount - 1
-        val ref = ImmutableMethodReference(MANAGER_CLS, "init", listOf("Landroid/content/Context;"), "V")
+        val ref = ImmutableMethodReference(BRIDGE_CLS, "initApplication", listOf("Landroid/app/Application;"), "V")
         mut.addInstruction(0, invokeStatic1(p0, ref))
+        return rebuildMethod(m, mut)
+    }
+
+    private fun hookAudioTrackBuilder(m: Method): Method? {
+        if ((m.accessFlags and 0x8) != 0) return null
+        if (m.returnType != "Landroid/media/AudioTrack;" || m.parameterTypes.size != 3) return null
+        val origImpl = m.implementation ?: return null
+        val totalParamRegs = 1 + countParamRegs(m.parameterTypes)
+        if (origImpl.registerCount - totalParamRegs < 1) return null
+        val p0 = origImpl.registerCount - totalParamRegs
+
+        val mut = MutableMethodImplementation(origImpl)
+        val fallbackLabel = mut.newLabelForIndex(0)
+        val ref = ImmutableMethodReference(
+            BRIDGE_CLS,
+            "maybeBuildHiResAudioTrack",
+            listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;", "I"),
+            "Landroid/media/AudioTrack;"
+        )
+        mut.addInstruction(0, BuilderInstruction11x(Opcode.RETURN_OBJECT, 0))
+        mut.addInstruction(0, BuilderInstruction21t(Opcode.IF_EQZ, 0, fallbackLabel))
+        mut.addInstruction(0, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0))
+        if (p0 + 3 <= 15) {
+            mut.addInstruction(0, BuilderInstruction35c(Opcode.INVOKE_STATIC, 4, p0, p0 + 1, p0 + 2, p0 + 3, 0, ref))
+        } else {
+            mut.addInstruction(0, BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, p0, 4, ref))
+        }
+        return rebuildMethod(m, mut)
+    }
+
+    private fun hookAudioProcessorChainCtor(m: Method, apArrayDesc: String): Method? {
+        val origImpl = m.implementation ?: return null
+        val p1 = origImpl.registerCount - 1
+        val mut = MutableMethodImplementation(origImpl)
+        val ref = ImmutableMethodReference(
+            BRIDGE_CLS,
+            "prependHiResProcessor",
+            listOf("[Ljava/lang/Object;"),
+            "[Ljava/lang/Object;"
+        )
+        mut.addInstruction(0, BuilderInstruction21c(Opcode.CHECK_CAST, p1, ImmutableTypeReference(apArrayDesc)))
+        mut.addInstruction(0, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, p1))
+        mut.addInstruction(0, invokeStatic1(p1, ref))
+        return rebuildMethod(m, mut)
+    }
+
+    private fun hookEqualizerClick(m: Method, d: Discovery): Method? {
+        val origImpl = m.implementation ?: return null
+        val hasEqStr = origImpl.instructions.any {
+            (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+                ((it as ReferenceInstruction).reference as StringReference).string ==
+                "android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL"
+        }
+        if (!hasEqStr) return null
+        val isStatic = (m.accessFlags and 0x8) != 0
+        val totalParamRegs = (if (isStatic) 0 else 1) + countParamRegs(m.parameterTypes)
+        if (origImpl.registerCount - totalParamRegs < 1) return null
+
+        val ret = m.returnType
+        if (ret != "V" && ret != "Ljava/lang/Object;" && ret != d.unitClass) return null
+
+        val mut = MutableMethodImplementation(origImpl)
+        val contLabel = mut.newLabelForIndex(0)
+        val ref = ImmutableMethodReference(BRIDGE_CLS, "openRustEqIfAvailable", emptyList(), "Z")
+        if (ret == "V") {
+            mut.addInstruction(0, BuilderInstruction10x(Opcode.RETURN_VOID))
+        } else {
+            val unitFieldRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference(
+                d.unitClass, d.unitField, d.unitClass
+            )
+            mut.addInstruction(0, BuilderInstruction11x(Opcode.RETURN_OBJECT, 0))
+            mut.addInstruction(0, BuilderInstruction21c(Opcode.SGET_OBJECT, 0, unitFieldRef))
+        }
+        mut.addInstruction(0, BuilderInstruction21t(Opcode.IF_EQZ, 0, contLabel))
+        mut.addInstruction(0, BuilderInstruction11x(Opcode.MOVE_RESULT, 0))
+        mut.addInstruction(0, BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, ref))
+        return rebuildMethod(m, mut)
+    }
+
+    private fun hookSettingsAbout(m: Method, d: Discovery): Method? {
+        val rowCls = d.settingsRowClass ?: return null
+        val clickName = d.settingsClickMethod ?: return null
+        val origImpl = m.implementation ?: return null
+        val mut = MutableMethodImplementation(origImpl)
+        val insns = mut.instructions
+
+        var lastClickIdx = -1
+        var composerReg = -1
+        for (i in insns.indices) {
+            val ins = insns[i]
+            if (ins.opcode == Opcode.INVOKE_STATIC_RANGE && ins is RegisterRangeInstruction && ins is ReferenceInstruction) {
+                val mr = ins.reference as MethodReference
+                if (mr.definingClass == rowCls && mr.name == clickName && mr.parameterTypes.size == 8) {
+                    lastClickIdx = i
+                    composerReg = ins.startRegister + 5 // 6th param is Composer
+                }
+            }
+        }
+        if (lastClickIdx < 0 || composerReg < 0) return null
+
+        val ref = ImmutableMethodReference(BRIDGE_CLS, "renderSettingsSection", listOf("Ljava/lang/Object;"), "V")
+        mut.addInstruction(lastClickIdx + 1, invokeStatic1(composerReg, ref))
+        return rebuildMethod(m, mut)
+    }
+
+    private fun hookColorResource(m: Method): Method? {
+        if (m.returnType != "J") return null
+        val origImpl = m.implementation ?: return null
+        val mut = MutableMethodImplementation(origImpl)
+        val insns = mut.instructions
+        val ref = ImmutableMethodReference(BRIDGE_CLS, "remapComposeColor", listOf("J"), "J")
+
+        var inserted = 0
+        for (i in insns.size - 1 downTo 0) {
+            val ins = insns[i]
+            if (ins.opcode == Opcode.RETURN_WIDE && ins is OneRegisterInstruction) {
+                val r = ins.registerA
+                mut.addInstruction(i, BuilderInstruction11x(Opcode.MOVE_RESULT_WIDE, r))
+                mut.addInstruction(i, invokeStatic2Consecutive(r, ref))
+                inserted++
+            }
+        }
+        return if (inserted > 0) rebuildMethod(m, mut) else null
+    }
+
+    private fun hookFontProviderMethod(m: Method, d: Discovery): Method? {
+        val tsCls = d.textStyleClass ?: return null
+        val ffCls = d.fontFamilyClass ?: return null
+        val origImpl = m.implementation ?: return null
+        val mut = MutableMethodImplementation(origImpl)
+        val insns = mut.instructions
+        val ref = ImmutableMethodReference(BRIDGE_CLS, "resolveAppFont", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;")
+
+        var inserted = 0
+        for (i in insns.size - 1 downTo 0) {
+            val ins = insns[i]
+            if (ins.opcode == Opcode.INVOKE_DIRECT_RANGE && ins is RegisterRangeInstruction && ins is ReferenceInstruction) {
+                val mr = ins.reference as MethodReference
+                if (mr.definingClass == tsCls && mr.name == "<init>" &&
+                    mr.parameterTypes.size >= 10 && mr.parameterTypes[5].toString() == ffCls
+                ) {
+                    val fontReg = ins.startRegister + 1 + countParamRegs(mr.parameterTypes.subList(0, 5))
+                    mut.addInstruction(i, BuilderInstruction21c(Opcode.CHECK_CAST, fontReg, ImmutableTypeReference(ffCls)))
+                    mut.addInstruction(i, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, fontReg))
+                    mut.addInstruction(i, invokeStatic1(fontReg, ref))
+                    inserted++
+                }
+            }
+        }
+        return if (inserted > 0) rebuildMethod(m, mut) else null
+    }
+
+    private fun hookComposeScrollDelta(m: Method): Method? {
+        val origImpl = m.implementation ?: return null
+        val mut = MutableMethodImplementation(origImpl)
+        val insns = mut.instructions
+        val ref = ImmutableMethodReference(LIQUID_CLS, "onRealScrollDelta", listOf("F"), "V")
+
+        var inserted = 0
+        for (i in insns.size - 1 downTo 0) {
+            val ins = insns[i]
+            if (ins.opcode == Opcode.RETURN && ins is OneRegisterInstruction) {
+                mut.addInstruction(i, invokeStatic1(ins.registerA, ref))
+                inserted++
+            }
+        }
+        return if (inserted > 0) rebuildMethod(m, mut) else null
+    }
+
+    private fun hookEdgeEffectPull(m: Method): Method? {
+        val p = m.parameterTypes
+        if ((m.accessFlags and 0x8) == 0 || m.returnType != "F" || p.size != 3 ||
+            p[0].toString() != "Landroid/widget/EdgeEffect;" || p[1].toString() != "F" || p[2].toString() != "F"
+        ) return null
+        val origImpl = m.implementation ?: return null
+        val callsOnPull = origImpl.instructions.any { ins ->
+            ins is ReferenceInstruction && ins.reference is MethodReference &&
+                (ins.reference as MethodReference).let {
+                    it.definingClass == "Landroid/widget/EdgeEffect;" && it.name == "onPullDistance"
+                }
+        }
+        if (!callsOnPull) return null
+        val deltaReg = origImpl.registerCount - 2 // p1 = deltaDistance
+        val mut = MutableMethodImplementation(origImpl)
+        val ref = ImmutableMethodReference(LIQUID_CLS, "onComposeEdgePull", listOf("F"), "V")
+        mut.addInstruction(0, invokeStatic1(deltaReg, ref))
+        return rebuildMethod(m, mut)
+    }
+
+    private fun hookMediaSessionCreate(m: Method): Method? {
+        if (m.returnType != "Landroid/media/session/MediaSession;") return null
+        val origImpl = m.implementation ?: return null
+        val callsInit = origImpl.instructions.any { ins ->
+            ins is ReferenceInstruction && ins.reference is MethodReference &&
+                (ins.reference as MethodReference).let {
+                    it.definingClass == "Landroid/media/session/MediaSession;" && it.name == "<init>"
+                }
+        }
+        if (!callsInit) return null
+        val mut = MutableMethodImplementation(origImpl)
+        val insns = mut.instructions
+        val ref = ImmutableMethodReference(BRIDGE_CLS, "onMediaSessionCreated", listOf("Landroid/media/session/MediaSession;"), "V")
+        var inserted = 0
+        for (i in insns.size - 1 downTo 0) {
+            val ins = insns[i]
+            if (ins.opcode == Opcode.RETURN_OBJECT && ins is OneRegisterInstruction) {
+                mut.addInstruction(i, invokeStatic1(ins.registerA, ref))
+                inserted++
+            }
+        }
+        return if (inserted > 0) rebuildMethod(m, mut) else null
+    }
+
+    private fun hookMediaSessionSetMetadata(m: Method): Method? {
+        if (m.returnType != "V" || m.parameterTypes.size != 1 || !m.parameterTypes[0].toString().contains("MediaMetadata")) return null
+        val origImpl = m.implementation ?: return null
+        val callsSet = origImpl.instructions.any { ins ->
+            ins is ReferenceInstruction && ins.reference is MethodReference &&
+                (ins.reference as MethodReference).let {
+                    it.definingClass == "Landroid/media/session/MediaSession;" && it.name == "setMetadata"
+                }
+        }
+        if (!callsSet) return null
+        val p1 = origImpl.registerCount - 1
+        val mut = MutableMethodImplementation(origImpl)
+        val ref = ImmutableMethodReference(BRIDGE_CLS, "onMediaMetadataCompatUpdated", listOf("Ljava/lang/Object;"), "V")
+        mut.addInstruction(0, invokeStatic1(p1, ref))
+        return rebuildMethod(m, mut)
+    }
+
+    private fun hookFragmentOnResume(m: Method): Method? {
+        val origImpl = m.implementation ?: return null
+        val p0 = origImpl.registerCount - 1
+        val mut = MutableMethodImplementation(origImpl)
+        val ref = ImmutableMethodReference(LIQUID_CLS, "onFragmentResumed", listOf("Ljava/lang/Object;"), "V")
+        mut.addInstruction(0, invokeStatic1(p0, ref))
+        return rebuildMethod(m, mut)
+    }
+
+    private fun hookRecyclerScrolled(m: Method): Method? {
+        val origImpl = m.implementation ?: return null
+        val p1 = origImpl.registerCount - 2
+        val mut = MutableMethodImplementation(origImpl)
+        val ref = ImmutableMethodReference(LIQUID_CLS, "onRealScrollDeltaXY", listOf("I", "I"), "V")
+        mut.addInstruction(0, invokeStatic2Consecutive(p1, ref))
+        return rebuildMethod(m, mut)
+    }
+
+    private fun hookBottomTabsUpdated(m: Method): Method? {
+        if ((m.accessFlags and 0x8) != 0) return null
+        val origImpl = m.implementation ?: return null
+        val p0 = origImpl.registerCount - 2
+        val mut = MutableMethodImplementation(origImpl)
+        val ref = ImmutableMethodReference(LIQUID_CLS, "onBottomTabsUpdated", listOf("Landroid/view/View;", "Ljava/util/List;"), "V")
+        mut.addInstruction(0, invokeStatic2Consecutive(p0, ref))
         return rebuildMethod(m, mut)
     }
 

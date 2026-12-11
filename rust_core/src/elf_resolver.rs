@@ -138,6 +138,9 @@ extern "C" fn phdr_cb(info: *mut DlPhdrInfo, _size: usize, data: *mut c_void) ->
         }
 
         let base = info.dlpi_addr;
+        if info.dlpi_phdr.is_null() || info.dlpi_phnum == 0 {
+            return 0;
+        }
         let phdrs = std::slice::from_raw_parts(info.dlpi_phdr, info.dlpi_phnum as usize);
         let mut dyn_ptr: *const ElfDyn = std::ptr::null();
         for ph in phdrs {

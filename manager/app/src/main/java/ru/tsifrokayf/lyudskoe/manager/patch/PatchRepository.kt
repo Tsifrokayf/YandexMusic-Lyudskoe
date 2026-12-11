@@ -22,7 +22,7 @@ class PatchRepository(private val context: Context) {
         const val VERSION_JSON_URL = "https://raw.githubusercontent.com/$GITHUB_REPO/main/version.json"
         const val DONATE_URL = "https://pay.cloudtips.ru/p/d783fec6"
         const val GITHUB_URL = "https://github.com/$GITHUB_REPO"
-        const val BUNDLED_PATCH_REVISION = "2026.11.4-r8"
+        const val BUNDLED_PATCH_REVISION = "2026.11.4-r10"
         const val BUNDLED_LYUD_ASSET = "bundled/lyudskoe-patch-2026.11.4.lyud"
 
         private const val PREFS_NAME = "lyudskoe_manager_prefs"

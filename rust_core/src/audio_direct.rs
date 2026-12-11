@@ -25,6 +25,7 @@ struct AttributionSourceStateBuf {
     pid: i32,
     uid: i32,
     device_id: i32,
+    #[cfg(target_pointer_width = "64")]
     _pad: i32,
     rest: [u8; 0x100],
 }
@@ -374,6 +375,7 @@ unsafe fn try_open_with_flags(
         pid: getpid(),
         uid: getuid() as i32,
         device_id: 0,
+        #[cfg(target_pointer_width = "64")]
         _pad: 0,
         rest: [0u8; 0x100],
     };

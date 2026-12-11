@@ -17,12 +17,23 @@ mod tracks_meta;
 
 use jni_abi::*;
 
+fn arch_label() -> &'static str {
+    #[cfg(all(target_arch = "arm", target_feature = "neon"))]
+    {
+        "armv7-neon"
+    }
+    #[cfg(not(all(target_arch = "arm", target_feature = "neon")))]
+    {
+        std::env::consts::ARCH
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn Java_ru_yandex_music_uncensored_LyudskoeRustBridge_nativeGetEngineInfo(
     env: *mut JNIEnv,
     _cls: jclass,
 ) -> jstring {
-    let arch = std::env::consts::ARCH;
+    let arch = arch_label();
     let direct_ready = audio_direct::is_ready();
     let api_var = audio_direct::api_variant();
     let opens = audio_direct::direct_open_count();
@@ -71,7 +82,7 @@ pub unsafe extern "C" fn Java_ru_yandex_music_uncensored_LyudskoeRustBridge_nati
     let eq = if dsp::eq_active() { " + Pro EQ" } else { "" };
     let badge = format!(
         "Rust v4 ({}) • NEON {}{} • {} треков",
-        std::env::consts::ARCH,
+        arch_label(),
         resamp,
         eq,
         tracks
