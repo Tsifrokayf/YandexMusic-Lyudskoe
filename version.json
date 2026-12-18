@@ -1,14 +1,14 @@
 {
-  "managerVersionCode": 15,
-  "managerVersionName": "2.8.0",
-  "releaseTag": "v2026.11.4",
-  "releaseName": "ЛЮДСКОЕ Manager v2.8.0 + патч 2026.11.4-r10 (Универсальный полный патчер для любых версий ЯМ, Rust DSP + буст частот, Liquid Glass)",
+  "managerVersionCode": 25,
+  "managerVersionName": "3.0.0",
+  "releaseTag": "v2026.12.2",
+  "releaseName": "ЛЮДСКОЕ Manager v3.0.0 + патч 2026.12.2-r36 (Shield v6, Headphone EQ AutoEq/Squig, 3D-сцена, Speed-Up, Свои треки, ColorOS ♥ & мини-плеер)",
   "managerApkName": "LyudskoeManager.apk",
-  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/LyudskoeManager.apk",
-  "managerApkSizeBytes": 32775553,
-  "patchRevision": "2026.11.4-r10",
-  "lyudAssetName": "lyudskoe-patch-2026.11.4.lyud",
-  "lyudDownloadUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.11.4/lyudskoe-patch-2026.11.4.lyud",
-  "lyudSizeBytes": 13937334,
-  "changelog": "• Универсальный патчер v2.8.0 (проверен на бете 2026.12.2 и 2026.11.4): полная нативная секция «ЛЮДСКОЕ» в настройках, Hi-Res Direct AudioTrack, 64-bit Rust NEON DSP / Pro EQ / буст баса и верхов, тема Apple Music, независимый шрифт SF Pro, цвет кнопок, жидкие капли, искажения от наклона и Haptics работают на ЛЮБОЙ версии Яндекс Музыки из маркета\n• Буст частот (LowShelf 100 Гц / HighShelf 8 кГц, -12..+12 дБ) в 64-bit Rust DSP с авто-преампом и True-Peak лимитером\n• Починен кроссфейд без запинок (быстрый Direct-слот + lock-free фейд)\n• Раздельные переключатели: шрифт, цвет кнопок (6 пресетов + Авто), AGSL-искажения, жидкие капли на обложке, искажения по краям от наклона (без статичной точки), отдельный мастер-переключатель Haptics\n• Починена читаемость на белых обложках, экран исполнителя (без залипания блюра и багов мини-плеера) и диалог «Внешний вид и эффекты» на всю ширину\n• Стартовое окно со ссылкой на ЛЮДСКОЕ Manager при первом запуске"
+  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.12.2/LyudskoeManager.apk",
+  "managerApkSizeBytes": 35967529,
+  "patchRevision": "2026.12.2-r36",
+  "lyudAssetName": "",
+  "lyudDownloadUrl": "",
+  "lyudSizeBytes": 0,
+  "changelog": "• ЛЮДСКОЕ Manager v3.0.0: 1-проходной быстрый патчер (~20 сек), загрузка чистых стабильных APK ЯМ прямо из менеджера, автоочистка кэша от сторонних модов, нативная защита Shield v6 от перепаковки и сторонних модов поверх\n• Звук и DSP (Rust NEON 64-bit): переработанный Pro EQ + буст частот, самообновляемая база профилей наушников (AutoEq, Oratory1990, Wavelet, Squig.link) с автоуведомлением о профиле для подключённых наушников, 3D-эмуляция сцены с визуальным редактором источников, режим Speed-Up, раздельный тумблер Root / No-Root Hi-Res тракта и автоустановка Magisk/KSU модуля Direct PCM\n• Свои локальные треки: отдельный плейлист со своей иконкой диска, выбор папок через файловый менеджер, автопоиск обложек и заглушка с нейросферой\n• Визуал и плеер: ферромагнитная жидкость и непредсказуемые жидкие капли в такт музыке, корректный блюр над и под обложкой (включая видеообложки), фикс поворота экрана, страницы артиста и дублирования исполнителей, переключение иконки приложения (ЛЮДСКОЕ / сток), универсальное открытие ссылок (Telegram и др.)\n• Уведомления и ColorOS (OPPO/OnePlus/Realme): лайк ♥ на экране блокировки (ColorOS Rule0 + порядок действий), встроенный мини-плеер в левой шторке без Xposed и опциональный LSPosed-модуль LyudskoeColorOsMedia.apk"
 }
