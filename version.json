@@ -1,14 +1,14 @@
 {
-  "managerVersionCode": 27,
-  "managerVersionName": "3.2.0",
-  "releaseTag": "v2026.12.2-r38",
-  "releaseName": "ЛЮДСКОЕ Manager v3.2.0 + патч 2026.12.2-r38 (Bluetooth-кодеки, точные лимиты наушников, ★ Избранные волны)",
+  "managerVersionCode": 28,
+  "managerVersionName": "3.3.0",
+  "releaseTag": "v2026.12.2-r39",
+  "releaseName": "ЛЮДСКОЕ Manager v3.3.0 + патч 2026.12.2-r39 (уведомления об обновах в ЯМ, ссылки из Telegram без Root, «Поделиться в ЯМ»)",
   "managerApkName": "LyudskoeManager.apk",
-  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.12.2-r38/LyudskoeManager.apk",
-  "managerApkSizeBytes": 36004393,
-  "patchRevision": "2026.12.2-r38",
+  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.12.2-r39/LyudskoeManager.apk",
+  "managerApkSizeBytes": 36008489,
+  "patchRevision": "2026.12.2-r39",
   "lyudAssetName": "",
   "lyudDownloadUrl": "",
   "lyudSizeBytes": 0,
-  "changelog": "• Исправлено обновление предела выхода, частоты, битности и качества при смене Bluetooth-наушников (убрана ложная подстановка LHDC 5.0 192 кГц / 24-бит от чипа телефона; добавлена честная поддержка LE Audio / LC3 и раздельное сохранение частоты и формата для каждой пары наушников, мгновенное автообновление открытой шторки «Звук и Hi-Res»)\n• Выбор Bluetooth-кодека прямо внутри Яндекс Музыки: список показывает только реально поддерживаемые подключёнными наушниками кодеки (mCodecsSelectableCapabilities из BluetoothCodecStatus / dumpsys bluetooth_manager); с Root — прямое переключение кодека и битрейта на лету через системный Binder, без Root — попытка через BluetoothA2dp с честным переходом в системные настройки при ограничении Android\n• ★ Избранные волны (запуск в 1 клик): автозахват любых волн, карточка в Коллекции → Плейлисты и в настройках, история недавних волн, переименование, закрепление и экспорт/импорт\n• ЛЮДСКОЕ Manager v3.2.0: встроенный патч 2026.12.2-r38, Shield v6, база 2026.12.2 #177gpr и универсальная 2026.11.4 #175.1gpr\n• Звук и ColorOS: 64-bit Rust NEON Pro EQ + самообновляемая база наушников (AutoEq, Oratory1990, Wavelet, Squig.link), 3D-сцена, Speed-Up, Root/No-Root Hi-Res тракт с автоустановкой Magisk/KSU модуля, лайки ♥ на экране блокировки ColorOS и встроенный мини-плеер в левой шторке без Xposed"
+  "changelog": "• Исправлена проверка обновлений внутри Яндекс Музыки: добавлены зеркала (raw.githubusercontent.com → cdn.jsdelivr.net → GitHub Releases API) для стабильной работы в РФ, свежая проверка на каждом холодном запуске, исправлен показ шторки обновления на MainScreenActivity, добавлен <queries> для ru.tsifrokayf.lyudskoe.manager (Android 11+ теперь видит установленный Менеджер и его обновления), кнопка «Позже» откладывает напоминание на 6 ч вместо вечного скрытия, выделена строка «Обновления ЛЮДСКОЕ • доступна обнова!»\n• Ссылки из Telegram без Root (Android 12+): автоматическая одноразовая шторка настройки доменов music.yandex.ru при запуске ЯМ (с проверкой после возврата из системного экрана «Открывать по умолчанию») и отдельная кнопка «Включить открытие ссылок в ЯМ» в ЛЮДСКОЕ Manager v3.3.0\n• «Поделиться → Яндекс Музыка» (ACTION_SEND text/plain): можно нажать «Поделиться» на любой ссылке music.yandex.ru / yandexmusic:// (или названии трека) в Telegram/браузере — трек/альбом/плейлист откроется напрямую в ЯМ даже без настройки системных доменов\n• Bluetooth-кодеки и лимиты (r38): точное обновление пределов при смене наушников (включая LE Audio LC3), выбор реально поддерживаемых кодеков прямо из ЯМ\n• ★ Избранные волны, 64-bit Rust NEON Pro EQ + база наушников, 3D-сцена, Speed-Up, Root/No-Root тракт, ColorOS ♥ и мини-плеер в шторке без Xposed"
 }
