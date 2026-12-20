@@ -1,14 +1,14 @@
 {
-  "managerVersionCode": 28,
-  "managerVersionName": "3.3.0",
-  "releaseTag": "v2026.12.2-r39",
-  "releaseName": "ЛЮДСКОЕ Manager v3.3.0 + патч 2026.12.2-r39 (уведомления об обновах в ЯМ, ссылки из Telegram без Root, «Поделиться в ЯМ»)",
+  "managerVersionCode": 29,
+  "managerVersionName": "3.3.1",
+  "releaseTag": "v2026.12.2-r40",
+  "releaseName": "ЛЮДСКОЕ Manager v3.3.1 + патч 2026.12.2-r40 (реальные ограничения LE Audio / LC3: Sink PACs, битрейт, частоты и разрядность)",
   "managerApkName": "LyudskoeManager.apk",
-  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.12.2-r39/LyudskoeManager.apk",
-  "managerApkSizeBytes": 36008489,
-  "patchRevision": "2026.12.2-r39",
+  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.12.2-r40/LyudskoeManager.apk",
+  "managerApkSizeBytes": 36012585,
+  "patchRevision": "2026.12.2-r40",
   "lyudAssetName": "",
   "lyudDownloadUrl": "",
   "lyudSizeBytes": 0,
-  "changelog": "• Исправлена проверка обновлений внутри Яндекс Музыки: добавлены зеркала (raw.githubusercontent.com → cdn.jsdelivr.net → GitHub Releases API) для стабильной работы в РФ, свежая проверка на каждом холодном запуске, исправлен показ шторки обновления на MainScreenActivity, добавлен <queries> для ru.tsifrokayf.lyudskoe.manager (Android 11+ теперь видит установленный Менеджер и его обновления), кнопка «Позже» откладывает напоминание на 6 ч вместо вечного скрытия, выделена строка «Обновления ЛЮДСКОЕ • доступна обнова!»\n• Ссылки из Telegram без Root (Android 12+): автоматическая одноразовая шторка настройки доменов music.yandex.ru при запуске ЯМ (с проверкой после возврата из системного экрана «Открывать по умолчанию») и отдельная кнопка «Включить открытие ссылок в ЯМ» в ЛЮДСКОЕ Manager v3.3.0\n• «Поделиться → Яндекс Музыка» (ACTION_SEND text/plain): можно нажать «Поделиться» на любой ссылке music.yandex.ru / yandexmusic:// (или названии трека) в Telegram/браузере — трек/альбом/плейлист откроется напрямую в ЯМ даже без настройки системных доменов\n• Bluetooth-кодеки и лимиты (r38): точное обновление пределов при смене наушников (включая LE Audio LC3), выбор реально поддерживаемых кодеков прямо из ЯМ\n• ★ Избранные волны, 64-bit Rust NEON Pro EQ + база наушников, 3D-сцена, Speed-Up, Root/No-Root тракт, ColorOS ♥ и мини-плеер в шторке без Xposed"
+  "changelog": "• Реальные ограничения Bluetooth LE Audio (LC3): полностью исправлен парсинг нативной секции LeAudio Manager (ранее обрывался на Profile: LeAudioBroadcast), теперь точно считываются AF playback codec config, Active/Stream config и реальные Sink PACs подключённой группы наушников — отображается реальная частота, битность, битрейт в кбит/с (октеты/длительность кадра) и список поддерживаемых частот (например, LC3 · 48kГц / 16-бит · 248 кбит/с (16/24/48k))\n• Честные лимиты LC3 без Root и без конфликтов с A2DP: на Android 13+ добавлен опрос BluetoothLeAudio proxy и убран фолбэк на фейковые 192 кГц / 32-бит от Qualcomm HAL; разделены профили настроек bt_ble_* и bt_a2dp_* для двухрежимных наушников (OnePlus Buds Pro 4 и др.); фоновые A2DP-события и TYPE_BLUETOOTH_SCO больше не перетирают активный LE Audio\n• Ограничение и индикация неподдерживаемых частот: в выборе частоты дискретизации неподдерживаемые активным кодеком частоты (например, 32 и 44.1 кГц для LC3 16/24/48k) помечаются и при включённом «Ограничить под выход» переводятся на нативную частоту кодека через 64-bit Rust Kaiser-Sinc\n• Все улучшения r39: исправленные уведомления об обновлениях с зеркалами, настройка ссылок из Telegram без Root и «Поделиться → Яндекс Музыка»"
 }
