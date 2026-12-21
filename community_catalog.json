@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "description": "Официальный каталог сообщества ЛЮДСКОЕ (Tsifrokayf). Треки, добавленные сюда, автоматически подтягиваются всем пользователям без обновления APK.",
+  "tracks": [
+    {
+      "id": "154930132",
+      "title": "Ореол",
+      "artist": "5mamnet",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/Tsifrokayf/lyudskoe-community-data/main/tracks/154930132.m4a",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/Tsifrokayf/lyudskoe-community-data/main/tracks/154930132.m4a",
+          "codec": "aac-mp4",
+          "quality": "hq",
+          "bitrate": 192
+        }
+      ]
+    }
+  ]
+}
