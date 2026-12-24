@@ -14,7 +14,7 @@ from .models import CatalogSource, CatalogTrack, Codec, ProbeMetadata, Quality, 
 from .probe import infer_codec_from_url, probe_audio_url
 
 DEFAULT_FEEDS: Tuple[Tuple[str, str], ...] = (
-    ("own_v2", "https://raw.githubusercontent.com/Iakovyt/Yandex-Music-UnCensored-Data/refs/heads/main/catalog.json"),
+    ("community_catalog", "https://raw.githubusercontent.com/Tsifrokayf/YandexMusic-Lyudskoe/main/community_catalog.json"),
     ("fkcensor_v2", "https://raw.githubusercontent.com/fcensor-data/FkCensorData/refs/heads/main/list_v2.json"),
     ("fckcensor_legacy", "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/list.json"),
     ("ym_liberty", "https://raw.githubusercontent.com/gagayhhad-tech/ym-liberty-db/refs/heads/main/list.json"),

@@ -16,6 +16,2002 @@
           "bitrate": 192
         }
       ]
+    },
+    {
+      "id": "50673973",
+      "title": "Кровавая баня",
+      "artist": "2rbina 2rista",
+      "aliasOf": "56533616",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/56533616",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/56533616",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "83775664",
+      "title": "Крем",
+      "artist": "3TERNITY, хочуспать",
+      "aliasOf": "79454404",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/79454404",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/79454404",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "106157762",
+      "title": "AFK",
+      "artist": "August",
+      "aliasOf": "106725793",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/106725793",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/106725793",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "132589524",
+      "title": "Лаки",
+      "artist": "Avenuepluggg",
+      "aliasOf": "132926219",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/132926219",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/132926219",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "131866408",
+      "title": "Export",
+      "artist": "Baby Melo",
+      "aliasOf": "132335086",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/132335086",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/132335086",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/132335086",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "120543097",
+      "title": "EXPORT",
+      "artist": "Baby Melo",
+      "aliasOf": "132335086",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/132335086",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/132335086",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/132335086",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "126519784",
+      "title": "FEDERAL",
+      "artist": "Baby Melo",
+      "aliasOf": "132599811",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/132599811",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/132599811",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/132599811",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "126519783",
+      "title": "ОРВИ",
+      "artist": "Baby Melo",
+      "aliasOf": "132599809",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/132599809",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/132599809",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/132599809",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "115774659",
+      "title": "Глаз императора",
+      "artist": "dabbackwood",
+      "aliasOf": "115649643",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/115649643",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/115649643",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/115649643",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "115492310",
+      "title": "Legit Check",
+      "artist": "FRIENDLY THUG 52 NGG",
+      "aliasOf": "118841472",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/118841472",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/118841472",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/118841472",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "39798782",
+      "title": "LAME SHIT",
+      "artist": "GONE.Fludd",
+      "aliasOf": "40498612",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/40498612",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/40498612",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/40498612",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/40498612.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "136446392",
+      "title": "ХУДРИЧ",
+      "artist": "GONE.Fludd",
+      "aliasOf": "118112247",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/118112247",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/118112247",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/118112247",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "146899838",
+      "title": "Забудь",
+      "artist": "Guram D, Toxi$",
+      "aliasOf": "147348982",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/147348982",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/147348982",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "136400254",
+      "title": "Junk",
+      "artist": "Jane Air, Smike",
+      "aliasOf": "28676494",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_04/refs/heads/main/tracks/28676494",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_04/refs/heads/main/tracks/28676494",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/28676494",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/28676494.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "104736735",
+      "title": "Белоснежка",
+      "artist": "Jazzbe",
+      "aliasOf": "104590138",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/104590138",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/104590138",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "106613821",
+      "title": "Смокиш",
+      "artist": "Lida",
+      "aliasOf": "107367770",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/refs/heads/main/tracks/107367770",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/artikl95-source/FckCensorData/refs/heads/main/tracks/107367770",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_18/refs/heads/main/tracks/107367770",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "76711562",
+      "title": "Панки Хой, Горшок Живой",
+      "artist": "Lida, Слава КПСС",
+      "aliasOf": "76711327",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_03/refs/heads/main/tracks/76711327",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_03/refs/heads/main/tracks/76711327",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/76711327",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/76711327.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "153789945",
+      "title": "+44",
+      "artist": "LIL KRYSTALLL",
+      "aliasOf": "79142131",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/79142131",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/79142131",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "148871567",
+      "title": "CSM",
+      "artist": "LIL KRYSTALLL",
+      "aliasOf": "148847094",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_22/refs/heads/main/tracks/148847094",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_22/refs/heads/main/tracks/148847094",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "149091952",
+      "title": "Крутая",
+      "artist": "LIL KRYSTALLL, FEDUK",
+      "aliasOf": "149155935",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/refs/heads/main/tracks/149155935",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/refs/heads/main/tracks/149155935",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "64933713",
+      "title": "Vi ebbu",
+      "artist": "Metox, Паша Техник",
+      "aliasOf": "63921015",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/63921015",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/63921015",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "73833167",
+      "title": "Медали",
+      "artist": "Pabl.A",
+      "aliasOf": "61521091",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_21/refs/heads/main/tracks/61521091",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_21/refs/heads/main/tracks/61521091",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "130491008",
+      "title": "OMEGA",
+      "artist": "PHARAOH, Destroy Lonely",
+      "aliasOf": "138670468",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/138670468",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/138670468",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/138670468",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "118373432",
+      "title": "Биврест",
+      "artist": "playingtheangel, Leraiie",
+      "aliasOf": "112323157",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/112323157",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/112323157",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "55928180",
+      "title": "Цветами радуги",
+      "artist": "pyrokinesis",
+      "aliasOf": "55103258",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/55103258",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/55103258",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/55103258",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/55103258.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "153145685",
+      "title": "BOMB",
+      "artist": "ROCKET",
+      "aliasOf": "153140867",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_18/refs/heads/main/tracks/153140867",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_18/refs/heads/main/tracks/153140867",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "149966065",
+      "title": "JOOT'",
+      "artist": "SALUKI, 104",
+      "aliasOf": "81537226",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/81537226",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/81537226",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "149966061",
+      "title": "ДОСКИ",
+      "artist": "SALUKI, 104, OSA",
+      "aliasOf": "81537223",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/refs/heads/main/tracks/81537223",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/refs/heads/main/tracks/81537223",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "61848217",
+      "title": "Выпуская дым",
+      "artist": "Slavik Pogosov",
+      "aliasOf": "48928606",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/48928606",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/48928606",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/48928606",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/48928606.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679377",
+      "title": "AHAHAHA",
+      "artist": "SODA LUV",
+      "aliasOf": "109051371",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051371",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051371",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051371",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679392",
+      "title": "CMD + Z",
+      "artist": "SODA LUV",
+      "aliasOf": "109051386",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051386",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051386",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051386",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679379",
+      "title": "MAYBACH",
+      "artist": "SODA LUV",
+      "aliasOf": "109051373",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051373",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051373",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051373",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679388",
+      "title": "PRETTYBOII",
+      "artist": "SODA LUV",
+      "aliasOf": "109051382",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051382",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051382",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051382",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679384",
+      "title": "TURBINA",
+      "artist": "SODA LUV",
+      "aliasOf": "109051378",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051378",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051378",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051378",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679382",
+      "title": "ВЗБЕЙ МЯСО",
+      "artist": "SODA LUV",
+      "aliasOf": "109051376",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051376",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051376",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051376",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679378",
+      "title": "МИКРОВОЛНОВКА ФЛОУ",
+      "artist": "SODA LUV",
+      "aliasOf": "109051372",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051372",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051372",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051372",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679380",
+      "title": "ТАХО",
+      "artist": "SODA LUV",
+      "aliasOf": "109051374",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051374",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051374",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051374",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679387",
+      "title": "ЯЛРС (prod. by YG Woods, 8keey)",
+      "artist": "SODA LUV",
+      "aliasOf": "109051381",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_08/refs/heads/main/tracks/109051381",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_08/refs/heads/main/tracks/109051381",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051381",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679383",
+      "title": "CHASEDAMONEY / Salam Zelly",
+      "artist": "SODA LUV, BUSHIDO ZHO",
+      "aliasOf": "109051377",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051377",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051377",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051377",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679381",
+      "title": "КАРИНА",
+      "artist": "SODA LUV, Heronwater",
+      "aliasOf": "109051375",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/109051375",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/109051375",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051375",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679391",
+      "title": "BOSCO",
+      "artist": "SODA LUV, Hood Rich Luka",
+      "aliasOf": "109051385",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051385",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051385",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051385",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112679390",
+      "title": "From UK 2 RU",
+      "artist": "SODA LUV, V9",
+      "aliasOf": "109051384",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051384",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051384",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051384",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "97596703",
+      "title": "ПЛАЦКАРТ",
+      "artist": "SODA LUV, Хаски",
+      "aliasOf": "96843950",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/refs/heads/main/tracks/96843950",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/refs/heads/main/tracks/96843950",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "138786441",
+      "title": "Миллионы",
+      "artist": "THRILL PILL",
+      "aliasOf": "138786385",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/138786385",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/138786385",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "113096891",
+      "title": "3 бара",
+      "artist": "WormGanger, Polyana, Baby Melo",
+      "aliasOf": "112590216",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/112590216",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/112590216",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "28123192",
+      "title": "Моряк",
+      "artist": "Агата Кристи",
+      "aliasOf": "24442524",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_02/refs/heads/main/tracks/24442524",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_02/refs/heads/main/tracks/24442524",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/24442524",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/24442524.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "48592004",
+      "title": "Хочу к тебе",
+      "artist": "Баста, Tati",
+      "aliasOf": "28947718",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_20/refs/heads/main/tracks/28947718",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_20/refs/heads/main/tracks/28947718",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "48592013",
+      "title": "Одна любовь",
+      "artist": "Баста, Рем Дигга",
+      "aliasOf": "48592381",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/refs/heads/main/tracks/48592381",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/refs/heads/main/tracks/48592381",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "148940612",
+      "title": "Дыхание улиц",
+      "artist": "ГАМОРА",
+      "aliasOf": "148942881",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_05/refs/heads/main/tracks/148942881",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_05/refs/heads/main/tracks/148942881",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/148942881",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "157008213",
+      "title": "Теплая ночь",
+      "artist": "Гиксекот",
+      "aliasOf": "142704162",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/142704162",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/142704162",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "66615815",
+      "title": "Танцпол",
+      "artist": "Джаро & Ханза, kavabanga Depo kolibri",
+      "aliasOf": "148708308",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_19/refs/heads/main/tracks/148708308",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_19/refs/heads/main/tracks/148708308",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "131973846",
+      "title": "Водка 2",
+      "artist": "Джон Гарик",
+      "aliasOf": "133174455",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/133174455",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/133174455",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/133174455",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "73801414",
+      "title": "Спой мне",
+      "artist": "Заточка, Аффинаж",
+      "aliasOf": "149398017",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/149398017",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/149398017",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "75060503",
+      "title": "Доедешь — пиши",
+      "artist": "Каспийский Груз",
+      "aliasOf": "75060625",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/75060625",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/75060625",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "47550265",
+      "title": "Сарума",
+      "artist": "Каспийский Груз",
+      "aliasOf": "46951823",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/refs/heads/main/tracks/46951823",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/refs/heads/main/tracks/46951823",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "47542403",
+      "title": "Табор уходит в небо",
+      "artist": "Каспийский Груз",
+      "aliasOf": "46951657",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/46951657",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/46951657",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "75060462",
+      "title": "Все за 1$",
+      "artist": "Каспийский Груз, GUF",
+      "aliasOf": "47549637",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/47549637",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/47549637",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "46951857",
+      "title": "Зимняя",
+      "artist": "Каспийский Груз, GUF, SLIMUS",
+      "aliasOf": "47549990",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_18/refs/heads/main/tracks/47549990",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_18/refs/heads/main/tracks/47549990",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "47542399",
+      "title": "18+",
+      "artist": "Каспийский Груз, Rigos, SLIMUS",
+      "aliasOf": "46951717",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/46951717",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/46951717",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/46951717",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/46951717.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "46951429",
+      "title": "Как в советском кино",
+      "artist": "Каспийский Груз, Типси Тип",
+      "aliasOf": "47547446",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/47547446",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/47547446",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "34865705",
+      "title": "Деньги не проблема",
+      "artist": "ЛСП",
+      "aliasOf": "34972338",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_21/refs/heads/main/tracks/34972338",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_21/refs/heads/main/tracks/34972338",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "148784766",
+      "title": "Трахаца",
+      "artist": "ЛЯЛЬКА",
+      "aliasOf": "97178417",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/97178417",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/97178417",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "136947785",
+      "title": "Алкоголики",
+      "artist": "Не будите спящих",
+      "aliasOf": "45551590",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_21/refs/heads/main/tracks/45551590",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_21/refs/heads/main/tracks/45551590",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "136947792",
+      "title": "Закрой глаза",
+      "artist": "Не будите спящих",
+      "aliasOf": "45552305",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_19/refs/heads/main/tracks/45552305",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_19/refs/heads/main/tracks/45552305",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "157921311",
+      "title": "Окраина (Скит)",
+      "artist": "Ноггано",
+      "aliasOf": "48592498",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/refs/heads/main/tracks/48592498",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/refs/heads/main/tracks/48592498",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "157921305",
+      "title": "Район (No Banditos)",
+      "artist": "Ноггано",
+      "aliasOf": "146081636",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/refs/heads/main/tracks/146081636",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/refs/heads/main/tracks/146081636",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "48591642",
+      "title": "Ролексы",
+      "artist": "Ноггано",
+      "aliasOf": "48592508",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/refs/heads/main/tracks/48592508",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/refs/heads/main/tracks/48592508",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "48591589",
+      "title": "Бра-за-Бро",
+      "artist": "Ноггано, QП",
+      "aliasOf": "48592450",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/refs/heads/main/tracks/48592450",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_16/refs/heads/main/tracks/48592450",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "148716898",
+      "title": "Айсберг",
+      "artist": "Платина",
+      "aliasOf": "148716969",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/refs/heads/main/tracks/148716969",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_11/refs/heads/main/tracks/148716969",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/148716969",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "148716893",
+      "title": "Виновата сама..",
+      "artist": "Платина",
+      "aliasOf": "148716110",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_09/refs/heads/main/tracks/148716110",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_09/refs/heads/main/tracks/148716110",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/148716110",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "148716899",
+      "title": "Сердце для ш",
+      "artist": "Платина",
+      "aliasOf": "148716996",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/148716996",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_17/refs/heads/main/tracks/148716996",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "148715969",
+      "title": "Биг бой",
+      "artist": "Платина, OG Buda, LIL KRYSTALLL, FEDUK",
+      "aliasOf": "148716914",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/148716914",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/148716914",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/148716914",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "85891332",
+      "title": "тачки четыре",
+      "artist": "плм",
+      "aliasOf": "85095956",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/85095956",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/85095956",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/85095956",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/85095956.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "71658388",
+      "title": "Ангел дня",
+      "artist": "Русский Размер",
+      "aliasOf": "70768342",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_20/refs/heads/main/tracks/70768342",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_20/refs/heads/main/tracks/70768342",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "59357557",
+      "title": "Меня вставляет дым",
+      "artist": "Сява",
+      "aliasOf": "59357625",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/59357625",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/59357625",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/59357625",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/59357625.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "119923484",
+      "title": "4:20",
+      "artist": "Триагрутрика",
+      "aliasOf": "40287273",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/refs/heads/main/tracks/40287273",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_14/refs/heads/main/tracks/40287273",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "119923486",
+      "title": "Только там",
+      "artist": "Триагрутрика, GUF",
+      "aliasOf": "40344334",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_19/refs/heads/main/tracks/40344334",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_19/refs/heads/main/tracks/40344334",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "119923501",
+      "title": "На восходе",
+      "artist": "Триагрутрика, Ноггано",
+      "aliasOf": "40344332",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_19/refs/heads/main/tracks/40344332",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_19/refs/heads/main/tracks/40344332",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "119923485",
+      "title": "Тигра стиль",
+      "artist": "Триагрутрика, ОУ74",
+      "aliasOf": "40344347",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/refs/heads/main/tracks/40344347",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/refs/heads/main/tracks/40344347",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "106618982",
+      "title": "одна",
+      "artist": "тринадцать карат",
+      "aliasOf": "105355119",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/105355119",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/105355119",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/105355119",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/105355119.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "106618975",
+      "title": "ты",
+      "artist": "тринадцать карат",
+      "aliasOf": "106040459",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/106040459",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/106040459",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/106040459",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/106040459.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "149395617",
+      "title": "Грязь",
+      "artist": "ЩЕНКИ",
+      "aliasOf": "149360077",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/149360077",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/149360077",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/149665384",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "112674350",
+      "title": "Ты <Знаешь",
+      "artist": "4n Way",
+      "aliasOf": "112956309",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/refs/heads/main/tracks/112956309",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_15/refs/heads/main/tracks/112956309",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "141272970",
+      "title": "No More Tears",
+      "artist": "Ozzy Osbourne",
+      "aliasOf": "139956163",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_21/refs/heads/main/tracks/139956163",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_21/refs/heads/main/tracks/139956163",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "48592008",
+      "title": "Кинолента",
+      "artist": "Баста",
+      "aliasOf": "48591617",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_20/refs/heads/main/tracks/48591617",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_20/refs/heads/main/tracks/48591617",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "57185856",
+      "title": "Goin",
+      "artist": "YUNG TRAPPA",
+      "aliasOf": "53590446",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_09/refs/heads/main/tracks/53590446",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_09/refs/heads/main/tracks/53590446",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/53590446",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/53590446.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "110316385",
+      "title": "Диссоциативы",
+      "artist": "Midix",
+      "aliasOf": "106416103",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_04/refs/heads/main/tracks/106416103",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_04/refs/heads/main/tracks/106416103",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/106416103",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/106416103.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "57185854",
+      "title": "Oh Wow Wow",
+      "artist": "YUNG TRAPPA",
+      "aliasOf": "53590445",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/53590445",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_10/refs/heads/main/tracks/53590445",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/53590445",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/53590445.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "53582297",
+      "title": "Я хороший",
+      "artist": "YUNG TRAPPA",
+      "aliasOf": "53582343",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_09/refs/heads/main/tracks/53582343",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_09/refs/heads/main/tracks/53582343",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/53582343",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/53582343.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "56578902",
+      "title": "Ау",
+      "artist": "10AGE",
+      "aliasOf": "144530503",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_02/refs/heads/main/tracks/144530503",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_02/refs/heads/main/tracks/144530503",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/144530503",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "84980704",
+      "title": "Американская мечта",
+      "artist": "badCurt",
+      "aliasOf": "68269714",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/68269714",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_07/refs/heads/main/tracks/68269714",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/68269714",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/68269714.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "56554063",
+      "title": "По кайфу",
+      "artist": "HOFMANNITA",
+      "aliasOf": "56554040",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/Mag1c3R/Yandex-Music-UnCensored-Tracks/main/tracks/56554040.mp3",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/Mag1c3R/Yandex-Music-UnCensored-Tracks/main/tracks/56554040.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "146638247",
+      "title": "Survive",
+      "artist": "Don Diablo, Emeli Sandé, Gucci Mane",
+      "aliasOf": "43291931",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_20/refs/heads/main/tracks/43291931",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_20/refs/heads/main/tracks/43291931",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "38439044",
+      "title": "МАМБЛ",
+      "artist": "GONE.Fludd",
+      "aliasOf": "40498606",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/40498606",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_01/refs/heads/main/tracks/40498606",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/40498606",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://huggingface.co/datasets/naloz/YMliberty/resolve/main/tracks/40498606.mp3",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "124062274",
+      "title": "Эми",
+      "artist": "Апология",
+      "aliasOf": "123244387",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_05/refs/heads/main/tracks/123244387",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_05/refs/heads/main/tracks/123244387",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/123244387",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "365619",
+      "title": "Last Resort",
+      "artist": "Papa Roach",
+      "aliasOf": "592389",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_22/refs/heads/main/tracks/592389",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_22/refs/heads/main/tracks/592389",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "148955369",
+      "title": "Навсегда",
+      "artist": "Платина, White Punk",
+      "aliasOf": "148716975",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/148716975",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_13/refs/heads/main/tracks/148716975",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "108855949",
+      "title": "DTF",
+      "artist": "SODA LUV",
+      "aliasOf": "109051379",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051379",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051379",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051379",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "108660813",
+      "title": "MAYBACH",
+      "artist": "SODA LUV",
+      "aliasOf": "109051373",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051373",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_06/refs/heads/main/tracks/109051373",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Hazzz895/FckCensorData/refs/heads/main/tracks/109051373",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
+    },
+    {
+      "id": "58212475",
+      "title": "Виновница",
+      "artist": "playingtheangel, МУККА",
+      "aliasOf": "57337790",
+      "status": "verified",
+      "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/57337790",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/fcensor-data/FkCensorData_23/refs/heads/main/tracks/57337790",
+          "codec": "mp3",
+          "quality": "hq",
+          "bitrate": 320
+        }
+      ]
     }
   ]
 }
