@@ -1,14 +1,14 @@
 {
-  "managerVersionCode": 37,
-  "managerVersionName": "3.3.8",
-  "releaseTag": "v2026.12.2-r45b",
-  "releaseName": "ЛЮДСКОЕ Manager v3.3.8 + патч 2026.12.2-r45 (срочный фикс IndexOutOfBoundsException при патчинге)",
+  "managerVersionCode": 38,
+  "managerVersionName": "3.3.9",
+  "releaseTag": "v2026.12.2-r46",
+  "releaseName": "ЛЮДСКОЕ Manager v3.3.9 + патч 2026.12.2-r46 (профили звука по устройствам, эффекты обложки, авторежим, старый UI, белый список)",
   "managerApkName": "LyudskoeManager.apk",
-  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.12.2-r45b/LyudskoeManager.apk",
-  "managerApkSizeBytes": 36127548,
-  "patchRevision": "2026.12.2-r45",
+  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.12.2-r46/LyudskoeManager.apk",
+  "managerApkSizeBytes": 36479804,
+  "patchRevision": "2026.12.2-r46",
   "lyudAssetName": "",
   "lyudDownloadUrl": "",
   "lyudSizeBytes": 0,
-  "changelog": "• СРОЧНЫЙ ФИКС (Issues #2, #3, #5, #6, #7, #9): исправлен массовый вылет патчера IndexOutOfBoundsException в hookExplicitDisclaimerMapper (MutableMethodImplementation.java:226) при патчинге оригинальных сборок 2026.12.2 #177gpr, 2026.12.3 #178rur и 2026.11.4 #175.1gpr — все замены байткода переведены на безопасные label-якоря, устойчивые к пересчёту выравнивающих NOP в dexlib2\n• Улучшена диагностика нативных вылетов с Root (Issue #4): добавлен сбор dropbox/data_app_native_crash (backtrace для SIGABRT/SIGSEGV) и отфильтрован шум системных логов самого Менеджера, чтобы реальный стек вылета Яндекс Музыки не обрезался\n• Включает все исправления патча 2026.12.2-r45: устранение ложных звёздочек «ЛЮДСКОЕ» (exclamationIcon), резолвер двойников сингл↔альбом (LyudskoeTwinResolver, 100 связок), обновлённая зашифрованная база vault (3629 воспроизводимых ID) и community_catalog.json (101 запись)\n• Проверено автоматическими тестами на реальных стоковых APK 2026.12.2 #177gpr и 2026.11.4 #175.1gpr + dexdump -c + zipalign -P 16; обновляется поверх v3.3.7 и r44/r45 без удаления"
+  "changelog": "• Telegram-канал автора: https://t.me/Tsifrokayf (в Менеджере открывается напрямую в Telegram / AyuGram / exteraGram без редиректа через браузер)\n• Тестовая версия для Android TV (Rust, клипы, живой фон, нативные иконки): https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/tag/tv-v1.1.0\n• Раздельные профили звука по выходам и устройствам: отдельные Hi-Res Direct, Bit-Perfect, частота/формат, 10-полосный и Pro EQ, пресеты AutoEQ, бас/ВЧ, спид-ап и 3D-сцена для Динамика, Bluetooth, Проводных, USB-ЦАП и каждого подключённого устройства (автопереключение при подключении)\n• Новые визуальные эффекты плеера + быстрая кнопка [✦ FX]: 24 эффекта из Winamp/MilkDrop и Webamp, жидкое стекло на обложке («Лава-лампа», «Чёрная дыра», «Ядерный взрыв»), искажение краёв экрана в такт басу и живая синхронизация с аудиопотоком\n• Полноценный авторежим для магнитол с голосовой Алисой, мультиаккаунтность с ярлыками, антицензура с белыми списками, классический интерфейс 2026.09.5 и полировка горизонтального плеера\n• Обновлённый ЛЮДСКОЕ Manager v3.3.9: живое окно прогресса сборки прямо перед глазами (без зависаний на 92%), панель быстрого доступа Telegram / Android TV / Донат на первом экране и очистка старых сессий установщика"
 }
