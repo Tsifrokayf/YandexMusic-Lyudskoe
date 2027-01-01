@@ -1,14 +1,14 @@
 {
-  "managerVersionCode": 39,
-  "managerVersionName": "3.3.10",
-  "releaseTag": "v2026.12.2-r47",
-  "releaseName": "ЛЮДСКОЕ Manager v3.3.10 + патч 2026.12.2-r47 (фикс вылета профиля и настроек, профили звука, эффекты обложки, авторежим)",
+  "managerVersionCode": 40,
+  "managerVersionName": "3.3.11",
+  "releaseTag": "v2026.12.2-r48",
+  "releaseName": "ЛЮДСКОЕ Manager v3.3.11 + патч 2026.12.2-r48 (фикс ColorOS 17, эффекты на экране плеера, Вспышка 0–150 Гц, видеообложки, текст песни)",
   "managerApkName": "LyudskoeManager.apk",
-  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.12.2-r47/LyudskoeManager.apk",
-  "managerApkSizeBytes": 36483900,
-  "patchRevision": "2026.12.2-r47",
+  "managerApkUrl": "https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/download/v2026.12.2-r48/LyudskoeManager.apk",
+  "managerApkSizeBytes": 36487996,
+  "patchRevision": "2026.12.2-r48",
   "lyudAssetName": "",
   "lyudDownloadUrl": "",
   "lyudSizeBytes": 0,
-  "changelog": "• Исправлен вылет при открытии профиля и настроек (Xiaomi HyperOS и другие устройства): добавлена двойная защита DivKit-карусели (LyudskoeDivGuard для безопасной фильтрации баннеров без пустого infinite_scroll pager + патч DivPagerAdapter/DivCollectionAdapter в байткоде)\n• Telegram-канал автора: https://t.me/Tsifrokayf (в Менеджере открывается напрямую в Telegram / AyuGram / exteraGram без редиректа через браузер)\n• Тестовая версия для Android TV (Rust, клипы, живой фон, нативные иконки): https://github.com/Tsifrokayf/YandexMusic-Lyudskoe/releases/tag/tv-v1.1.0\n• Раздельные профили звука по выходам и устройствам: отдельные Hi-Res Direct, Bit-Perfect, частота/формат, 10-полосный и Pro EQ, пресеты AutoEQ, бас/ВЧ, спид-ап и 3D-сцена для Динамика, Bluetooth, Проводных, USB-ЦАП и каждого подключённого устройства\n• Визуальные эффекты плеера + быстрая кнопка [✦ FX]: 24 эффекта из Winamp/MilkDrop и Webamp, жидкое стекло на обложке («Лава-лампа», «Чёрная дыра», «Ядерный взрыв»), искажение краёв экрана под басс\n• Авторежим для магнитол с Алисой, мультиаккаунтность с ярлыками, антицензура с белыми списками и классический интерфейс 2026.09.5"
+  "changelog": "• Исправлено белое/чёрное мерцание «Моей волны» на OPPO/OnePlus ColorOS 17 (Android 17) в тёмной и светлой темах при сворачивании плеера и активном эффекте «Бас-края»\n• Новый режим эффектов «Экран плеера» (эффекты Winamp/MilkDrop идут на фоне плеера, оставляя обложку трека чистой) + режим «Только обложка»\n• Новый режим «Бас-края: Вспышка» — пульсация и вспышка по краям экрана в такт суббасу 0–150 Гц\n• Новый переключатель «Видеообложки: Оставлять / Заменять» — можно сохранять живые видеообложки треков или заменять их эффектом\n• Исправлена палитра «Чёрной дыры» (реагирует на выбор «Обложка / MilkDrop / Winamp»), бесшовный полноэкранный задник плеера в стоке и Apple Music Liquid Glass (без полосы ниже Play в покое и при прокрутке) и отображение текста песни при разворачивании на весь экран\n• Сохранены все фичи r47: фикс вылета профиля и настроек на Xiaomi HyperOS (DivKit), раздельные профили звука по выходам и устройствам, 24 эффекта Winamp/MilkDrop, Авторежим с Алисой, мультиаккаунт, антицензура с белыми списками и Старый интерфейс 2026.09.5"
 }
